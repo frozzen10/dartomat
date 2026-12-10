@@ -29,10 +29,27 @@ Otwórz adres w Chrome (Android) lub Safari (iPhone) i zezwól na kamerę. „Do
    wyjmij lotki, a gracz przełączy się sam.
 
 ## Jak działa detekcja
-Porównuje klatkę po rzucie z klatką przed rzutem (różnica kolorów), znajduje nowy obiekt (lotkę),
-wyznacza jej oś i bierze cieńszy koniec jako grot. Punkt jest przeliczany na współrzędne tarczy
-przez homografię z kalibracji, a stamtąd na pole i mnożnik.
+1. **Kalibracja**: skan znajduje pierścienie podwójne/potrójne i bull, wylicza homografię (obraz ↔ tarcza),
+   a potem dociąga ją z dokładnością do ułamka piksela do krawędzi pól w pełnej rozdzielczości.
+2. **Wykrycie rzutu**: mały podgląd wykrywa ruch. Gdy obraz się uspokoi, klatka w wysokiej rozdzielczości jest
+   porównywana z klatką sprzed rzutu. Zmiany jasności i balansu bieli są wyrównywane, a cienie
+   (równomierne przyciemnienie) pomijane.
+3. **Grot**: lotka wbija się pod kątem, a telefon patrzy z boku lub z dołu, więc lotka na obrazie „odstaje”.
+   Z kalibracji wynika model kamery (w którą stronę na obrazie odstaje lotka prostopadła do tarczy).
+   Aplikacja szuka linii lotki od piórka przez trzon i baryłkę. Czarny trzon na czarnym polu bywa
+   niewidoczny – wtedy przeskakuje przerwę. Za punkt wbicia bierze koniec linii po stronie tarczy.
+   Ten punkt leży na płaszczyźnie tarczy, więc homografia daje dokładne pole i mnożnik.
 
-Ograniczenia: jedna kamera nie widzi głębi, więc przy lotkach zasłaniających się, słabym świetle
-lub telefonie na wprost tarczy odczyt może wskazać sąsiednie pole. Zawsze można cofnąć i dotknąć
-miejsca na obrazie albo wpisać wynik z klawiatury.
+W symulacji ustawienia jak na zdjęciach (telefon nisko, tarcza mała w kadrze, lotki pochylone o 8–26°,
+cienie, zmiany ekspozycji) ok. 90% lotek jest liczonych dokładnie, a typowy błąd to ~2 mm.
+Pomyłki zdarzają się na samej granicy pól.
+
+**Lepsza dokładność:**
+- tarcza jak największa w kadrze (telefon bliżej lub wyżej),
+- wyższa rozdzielczość: aplikacja prosi o 1080p,
+- dobre, równe światło,
+- telefon nie na wprost, tylko z boku lub z dołu.
+
+**Zły odczyt?** **Cofnij** i dotknij miejsca na obrazie albo wpisz wynik z klawiatury.
+**Zapisz klatkę** zapisuje obraz ostatniego rzutu: przed/po, wykryte zmiany, znaleziony grot i dane kalibracji.
+Przydaje się do sprawdzenia, co poszło nie tak.

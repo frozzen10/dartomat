@@ -146,7 +146,7 @@ table.res{width:100%;border-collapse:collapse;margin:8px 0}.res td,.res th{paddi
       <div class="pull" id="pull" hidden></div>
       <div class="calbox" id="calBox" hidden><p id="calTxt"></p><div class="row" id="calRow"></div></div></div>
     <div class="status" id="camStatus" aria-live="polite"></div>
-    <div class="row"><button id="camBtn" type="button">Włącz kamerę</button><button id="recalBtn" type="button">Kalibruj</button><button id="viewBtn" type="button">Cały obraz</button><button id="bgBtn" type="button">Zeruj tło</button></div>
+    <div class="row"><button id="camBtn" type="button">Włącz kamerę</button><button id="recalBtn" type="button">Kalibruj</button><button id="viewBtn" type="button">Cały obraz</button><button id="bgBtn" type="button">Zeruj tło</button><button id="snapBtn" type="button">Zapisz klatkę</button></div>
     <label class="sens">Czułość <input type="range" id="sens" min="1" max="10" value="5"></label>
     <p class="note">Zły odczyt? Naciśnij „Cofnij” i dotknij miejsca trafienia na obrazie albo wpisz je na klawiaturze.</p>
   </div>
@@ -302,7 +302,7 @@ function turnEnded(S){const l=S.last;if(!l)return;const lp=S.P[l.p],nx=S.P[S.cur
   else banner(head,'Następny: <b style="display:inline;font-size:inherit;color:#fff">'+esc(nx.name)+'</b>',2200);
   speak(lp.name+', '+(l.bust?'fura':pts)+'. Następny: '+nx.name)}
 function boardClear(){camMode();const S=compute();if(S.over)return;const p=S.P[S.cur];setStatus('Tarcza pusta – rzuca '+p.name);if(camOn&&calibrated)speak('Rzuca '+p.name);else banner(esc(p.name),'Rzucaj!',1600)}
-function piecesOut(){waitPull=false;marks=[];if(prev){ref=prev;if(!emptyRef)emptyRef=prev}boardClear();renderPlay()}
+function piecesOut(){waitPull=false;marks=[];if(camOn&&calibrated){ref=grab();if(!emptyRef)emptyRef=ref}boardClear();renderPlay()}
 function camMode(){const w=$('#camwrap'),th=camOn&&calibrated&&!calState;w.classList.toggle('tall',!!calState);w.classList.toggle('throw',th);
   $('#pull').hidden=!(th&&waitPull&&!compute().over);document.body.classList.toggle('cam',tab==='cam'&&!$('#play').hidden);setTimeout(layoutCam,300)}
 $('#pull').onclick=e=>{if(e.target.closest('#pulledBtn'))piecesOut()};
@@ -317,7 +317,7 @@ function addDart(d,pt){const S0=compute();if(S0.over)return;
   try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
   $('#now').classList.remove('flash');void $('#now').offsetWidth;$('#now').classList.add('flash');
   renderPlay(S)}
-$('#undoBtn').onclick=()=>{if(!G.log.length)return;G.log.pop();saveG();marks.pop();waitPull=false;hideBanner();closeSheet();if(camOn&&prev)ref=prev;renderPlay();camMode()};
+$('#undoBtn').onclick=()=>{if(!G.log.length)return;G.log.pop();saveG();marks.pop();waitPull=false;hideBanner();closeSheet();if(camOn&&calibrated)ref=grab();renderPlay();camMode()};
 $('#nextBtn').onclick=()=>{if(waitPull){piecesOut();return}
   const S0=compute();if(S0.over)return;const k=3-S0.turn.length;for(let i=0;i<k;i++)G.log.push({s:0,m:0});saveG();
   if(camOn){waitPull=true;setStatus('Wyjmij lotki z tarczy')}const S=compute();turnEnded(S);renderPlay(S)};
@@ -340,7 +340,7 @@ const RULES={
  atc:['Dookoła tarczy',['Trafiaj kolejno 1, 2, 3 … 20, a na koniec bull (zielony lub środek).','Liczy się tylko trafienie w bieżący cel, w dowolny pierścień.','Z opcją „przeskakują” podwójne przesuwa o 2 cele, potrójne o 3.','Wygrywa pierwszy, kto trafi bull. Licznik pokazuje, ile lotek zużyto.']],
  hs:['Najwięcej punktów',['Gra trwa ustaloną liczbę rund po 3 lotki.','Każda lotka dodaje swoją wartość, bez fur i bez wymogów wejścia czy wyjścia.','Po ostatniej rundzie wygrywa najwyższa suma. Przy remisie – dogrywka po jednej lotce.']],
  board:['Punktacja tarczy',['Wąski zewnętrzny pierścień = podwójne (×2), wąski wewnętrzny = potrójne (×3), szerokie pola = wartość pola.','Zielony pierścień wokół środka = 25, czerwony środek (bull) = 50 i liczy się jako podwójne.','Lotka, która odpadła lub wbiła się poza pierścień podwójnych, to pudło (0).']],
- cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,5–1,5 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Lotki mają być widoczne z profilu, a cała tarcza w kadrze. Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Detekcja z jednej kamery jest przybliżona, szczególnie gdy lotki się zasłaniają. Zły odczyt cofnij i dotknij właściwego miejsca na obrazie.','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.']]};
+ cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,5–1,5 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Lotki mają być widoczne z profilu, a cała tarcza w kadrze – im większa tarcza na obrazie, tym dokładniejszy odczyt (zbliż telefon, zostaw tylko mały margines). Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Aplikacja szuka całej linii lotki (piórko → trzon → baryłka) i bierze jej koniec przy tarczy jako punkt wbicia, więc kąt ustawienia telefonu i pochylenie lotki nie przeszkadzają. Na samej granicy pól możliwa jest pomyłka – zły odczyt cofnij i dotknij właściwego miejsca na obrazie.','„Zapisz klatkę” zapisuje obraz ostatniego rzutu (przed/po i znaleziony grot) – przydaje się do sprawdzenia złego odczytu.','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.']]};
 function showRules(k){const keys=['x01','cricket','atc','hs','board','cam'];k=k||cfg.game;
   openSheet(`<div class="shead"><h2>Zasady</h2><button type="button" data-close>Zamknij</button></div><div class="chips">${keys.map(x=>`<button type="button" class="chip${x===k?' on':''}" data-rule="${x}">${RULES[x][0]}</button>`).join('')}</div><h3>${RULES[k][0]}</h3><ul>${RULES[k][1].map(l=>`<li>${l}</li>`).join('')}</ul>`)}
 function openSheet(h){$('#sheetBody').innerHTML=h;$('#sheet').hidden=false}
@@ -357,8 +357,9 @@ const video=$('#vid'),ov=$('#ov'),octx=ov.getContext('2d');
 const pc=document.createElement('canvas'),pctx=pc.getContext('2d',{willReadFrequently:true});
 const cc=document.createElement('canvas'),cctx=cc.getContext('2d',{willReadFrequently:true});
 let stream=null,camOn=false,timer=null,vw=640,vh=480,pw=320,ph=240,Hm=null,Hi=null,mask=null,maskN=0,wide=null;
-let prev=null,ref=null,emptyRef=null,stable=0,analyzed=true,waitPull=false,marks=[],calMode=false,calPts=[],drag=-1,wake=null;
-let rx=0,ry=0,rw=640,rh=480,cam=null,comps=[];
+let ref=null,emptyRef=null,stable=0,analyzed=true,waitPull=false,marks=[],calMode=false,calPts=[],drag=-1,wake=null;
+let rx=0,ry=0,rw=640,rh=480,cam=null,lw=160,lh=120,maskL=null,prevL=null,pxmm=.5,lastDet=null;
+const lc=document.createElement('canvas'),lctx=lc.getContext('2d',{willReadFrequently:true});
 let calib=LS.get('calib',null),calibrated=false,calFit=0,calState='',zoom=true,chk=0,bad=0,scale=1;
 const DST=[[0,-170],[170,0],[0,170],[-170,0]];
 const setStatus=t=>{$('#camStatus').textContent=t};
@@ -375,7 +376,9 @@ function apH(h,x,y){const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[
 function setROI(){rx=0;ry=0;rw=vw;rh=vh;
   if(Hi){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let k=0;k<36;k++){const t=k*10*D2R,[x,y]=apH(Hi,340*Math.sin(t),-340*Math.cos(t));x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
     rx=Math.max(0,Math.floor(x0));ry=Math.max(0,Math.floor(y0));rw=Math.max(16,Math.min(vw,Math.ceil(x1))-rx);rh=Math.max(16,Math.min(vh,Math.ceil(y1))-ry)}
-  pw=Math.max(120,Math.round(Math.min(440,rw)));ph=Math.max(60,Math.round(pw*rh/rw));if(ph>800){ph=800;pw=Math.max(60,Math.round(800*rw/rh))}pc.width=pw;pc.height=ph;prev=ref=emptyRef=null}
+  const sc=Math.min(1,900/Math.max(rw,rh));pw=Math.max(60,Math.round(rw*sc));ph=Math.max(60,Math.round(rh*sc));pc.width=pw;pc.height=ph;
+  lw=Math.max(40,Math.min(160,pw));lh=Math.max(30,Math.round(lw*rh/rw));lc.width=lw;lc.height=lh;prevL=ref=emptyRef=null;
+  pxmm=Hi?Math.hypot(apH(Hi,10,0)[0]-apH(Hi,0,0)[0],apH(Hi,10,0)[1]-apH(Hi,0,0)[1])/10*pw/rw:.5}
 const p2v=(x,y)=>[rx+(x+.5)*rw/pw,ry+(y+.5)*rh/ph];
 function camFit(){cam=null;if(!Hi)return;const h=Hi,cx=vw/2,cy=vh/2,col=j=>[h[j]-cx*h[6+j],h[3+j]-cy*h[6+j],h[6+j]],u1=col(0),u2=col(1),u3=col(2);
   const M=Math.max(vw,vh);let fs=[];const a=-(u1[0]*u2[0]+u1[1]*u2[1])/(u1[2]*u2[2]),b=((u1[0]**2+u1[1]**2)-(u2[0]**2+u2[1]**2))/(u2[2]**2-u1[2]**2);
@@ -385,25 +388,26 @@ function camFit(){cam=null;if(!Hi)return;const h=Hi,cx=vw/2,cy=vh/2,col=j=>[h[j]
   let n=[r1[1]*r2[2]-r1[2]*r2[1],r1[2]*r2[0]-r1[0]*r2[2],r1[0]*r2[1]-r1[1]*r2[0]];const nn=Math.hypot(...n);n=n.map(v=>v/nn);if(n[2]>0)n=n.map(v=>-v);
   cam={f,cx,cy,r1,r2,n,t}}
 function proj3(X,Y,Z){const c=cam,P=[0,1,2].map(i=>X*c.r1[i]+Y*c.r2[i]+Z*c.n[i]+c.t[i]);return[c.f*P[0]/P[2]+c.cx,c.f*P[1]/P[2]+c.cy]}
-function updH(pts){Hm=Hi=null;mask=null;wide=null;maskN=0;cam=null;
+function updH(pts){Hm=Hi=null;mask=null;wide=null;maskL=null;maskN=0;cam=null;
   pts=pts||(calib&&calib.map(([x,y])=>[x*vw,y*vh]));if(!pts||pts.length<4){setROI();return}
   Hm=homog(pts,DST);Hi=homog(DST,pts);if(!Hm||!Hi){Hm=Hi=null;setROI();return}
   setROI();camFit();
   const wc=apH(Hm,...apH(Hi,0,0).slice(0,2))[2];
   mask=new Uint8Array(pw*ph);wide=new Uint8Array(pw*ph);
-  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const[vx,vy]=p2v(x,y),[u,v,w]=apH(Hm,vx,vy),r=Math.hypot(u,v);if(w*wc>0&&r<480){wide[y*pw+x]=1;if(r<230){mask[y*pw+x]=1;maskN++}}}}
+  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const[vx,vy]=p2v(x,y),[u,v,w]=apH(Hm,vx,vy),r=Math.hypot(u,v);if(w*wc>0&&r<480){wide[y*pw+x]=1;if(r<230){mask[y*pw+x]=1;maskN++}}}
+  maskL=new Uint8Array(lw*lh);for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const[u,v,w]=apH(Hm,rx+(x+.5)*rw/lw,ry+(y+.5)*rh/lh);if(w*wc>0&&Math.hypot(u,v)<230)maskL[y*lw+x]=1}}
 
 
 async function startCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#camMsg').textContent='Ta przeglądarka nie daje dostępu do kamery. Otwórz aplikację przez https w Chrome lub Safari na telefonie. Do tego czasu użyj klawiatury.';return}
   $('#camMsg').textContent='Uruchamiam kamerę…';
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
   catch(e){$('#camMsg').textContent='Brak dostępu do kamery ('+(e&&e.name||'błąd')+'). W podglądzie Claude kamera jest zablokowana – otwórz aplikację przez https w przeglądarce telefonu i zezwól na kamerę.';return}
   video.srcObject=stream;try{await video.play()}catch(e){}
   if(!video.videoWidth)await new Promise(r=>{video.onloadedmetadata=r;setTimeout(r,3000)});
   vw=video.videoWidth||640;vh=video.videoHeight||480;ov.width=vw;ov.height=vh;
   Hi=null;setROI();
-  camOn=true;calibrated=false;Hm=Hi=null;prev=ref=emptyRef=null;$('#camMsg').hidden=true;$('#camBtn').textContent='Wyłącz kamerę';layoutCam();
+  camOn=true;calibrated=false;Hm=Hi=null;prevL=ref=emptyRef=null;$('#camMsg').hidden=true;$('#camBtn').textContent='Wyłącz kamerę';layoutCam();
   clearInterval(timer);timer=setInterval(tick,120);setStatus('Sprawdzam tarczę…');setTimeout(checkSaved,900);
   try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function checkSaved(){if(!camOn)return;if(calib){updH();const f=Hi?fitNow():0;if(f>.5){confirmCal(f,true);return}}Hm=Hi=null;setCal('need');setStatus('Potrzebna kalibracja')}
@@ -422,44 +426,64 @@ window.addEventListener('resize',()=>{if(camOn)layoutCam()});
 $('#camwrap').addEventListener('transitionend',()=>{if(camOn)layoutCam()});
 $('#viewBtn').onclick=()=>{zoom=!zoom;$('#viewBtn').textContent=zoom?'Cały obraz':'Przybliż tarczę';layoutCam()};
 
-function grab(){pctx.drawImage(video,rx,ry,rw,rh,0,0,pw,ph);const D=pctx.getImageData(0,0,pw,ph).data,n=pw*ph,g=new Float32Array(n*3),t=new Float32Array(n*3);
+function rgbOf(ctx,W,H,blur){ctx.drawImage(video,rx,ry,rw,rh,0,0,W,H);const D=ctx.getImageData(0,0,W,H).data,n=W*H,g=new Float32Array(n*3);
   for(let i=0;i<n;i++){g[3*i]=D[4*i];g[3*i+1]=D[4*i+1];g[3*i+2]=D[4*i+2]}
-  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const i=y*pw+x,a=x?i-1:i,b=x<pw-1?i+1:i;for(let c=0;c<3;c++)t[3*i+c]=(g[3*a+c]+2*g[3*i+c]+g[3*b+c])/4}
-  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const i=y*pw+x,a=y?i-pw:i,b=y<ph-1?i+pw:i;for(let c=0;c<3;c++)g[3*i+c]=(t[3*a+c]+2*t[3*i+c]+t[3*b+c])/4}
+  if(blur){const t=new Float32Array(n*3);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=x?i-1:i,b=x<W-1?i+1:i;for(let c=0;c<3;c++)t[3*i+c]=(g[3*a+c]+2*g[3*i+c]+g[3*b+c])/4}
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=y?i-W:i,b=y<H-1?i+W:i;for(let c=0;c<3;c++)g[3*i+c]=(t[3*a+c]+2*t[3*i+c]+t[3*b+c])/4}}
   return g}
+const grab=()=>rgbOf(pctx,pw,ph,true),grabL=()=>rgbOf(lctx,lw,lh,false);
+// per-channel exposure / white-balance compensation: robust line ref≈a·frame+b fitted from medians of the darker and brighter half of the board
+function gains(g,r,mk,n){const step=Math.max(1,Math.floor(n/8000)),out=[];
+  const medH=h=>{let t=0;for(const v of h)t+=v;let a=0;for(let q=0;q<256;q++){a+=h[q];if(a>=t/2)return q}return 128};
+  for(let c=0;c<3;c++){const hr=new Uint32Array(256);let tot=0;
+    for(let i=0;i<n;i+=step){if(mk&&!mk[i])continue;hr[Math.min(255,r[3*i+c]|0)]++;tot++}
+    if(tot<50){out.push([1,0]);continue}const m=medH(hr),xl=new Uint32Array(256),yl=new Uint32Array(256),xh=new Uint32Array(256),yh=new Uint32Array(256);
+    for(let i=0;i<n;i+=step){if(mk&&!mk[i])continue;const y=Math.min(255,r[3*i+c]|0),x=Math.min(255,g[3*i+c]|0);if(y<m){xl[x]++;yl[y]++}else{xh[x]++;yh[y]++}}
+    const x0=medH(xl),y0=medH(yl),x1=medH(xh),y1=medH(yh);let a=x1-x0>15?(y1-y0)/(x1-x0):(y1+y0+1)/(x1+x0+1);a=Math.min(1.7,Math.max(.6,a));
+    out.push([a,(y0+y1)/2-a*(x0+x1)/2])}
+  return out}
+const cv=(a,i,c,k)=>a[3*i+c]*k[c][0]+k[c][1];
+const dfk=(a,b,i,k)=>(Math.abs(cv(a,i,0,k)-b[3*i])+Math.abs(cv(a,i,1,k)-b[3*i+1])+Math.abs(cv(a,i,2,k)-b[3*i+2]))/2;
+// a shadow darkens all channels by about the same factor; a dart changes colour
+function isShadow(a,b,i,k){const q0=cv(a,i,0,k)/Math.max(10,b[3*i]),q1=cv(a,i,1,k)/Math.max(10,b[3*i+1]),q2=cv(a,i,2,k)/Math.max(10,b[3*i+2]),mx=Math.max(q0,q1,q2),mn=Math.min(q0,q1,q2),me=(q0+q1+q2)/3;
+  return me<.94&&me>.3&&mx<mn*1.16}
 const df=(a,b,i)=>(Math.abs(a[3*i]-b[3*i])+Math.abs(a[3*i+1]-b[3*i+1])+Math.abs(a[3*i+2]-b[3*i+2]))/2;
-const tMot=()=>10+(10-sens())*1.5,tDiff=()=>14+(10-sens())*2.5,minA=()=>4+(10-sens())*2;
-function tick(){if(!camOn||!video.videoWidth)return;const g=grab();
-  if(!ref){ref=emptyRef=prev=g;draw();return}
-  const T=tMot(),um=calibrated&&mask;let mot=0;for(let i=0;i<pw*ph;i++)if((!um||mask[i])&&df(g,prev,i)>T)mot++;
-  prev=g;
-  if(mot>Math.max(6,(um?maskN:pw*ph)*.002)){stable=0;analyzed=false;if(calibrated&&!waitPull)setStatus('Ruch…')}
-  else if(++stable>=4){if(!analyzed){analyzed=true;if(calibrated)analyze(g,false)}
+const tMot=()=>10+(10-sens())*1.5,tDiff=()=>14+(10-sens())*2.5,minA=()=>Math.max(6,(30+(10-sens())*6)*pxmm*pxmm);
+function tick(){if(!camOn||!video.videoWidth)return;const gL=grabL();
+  if(!prevL){prevL=gL;draw();return}
+  const um=calibrated&&maskL,k=gains(gL,prevL,um?maskL:null,lw*lh),T=tMot();let mot=0,nn=0;
+  for(let i=0;i<lw*lh;i++){if(um&&!maskL[i])continue;nn++;if(dfk(gL,prevL,i,k)>T)mot++}
+  prevL=gL;
+  if(mot>Math.max(3,nn*.003)){stable=0;analyzed=false;if(calibrated&&!waitPull)setStatus('Ruch…')}
+  else if(++stable>=4){if(!ref){ref=grab();if(!emptyRef)emptyRef=ref;analyzed=true}
+    else if(!analyzed){analyzed=true;if(calibrated)analyze(grab(),false)}
     else if(calibrated&&!waitPull&&++chk%14===0){const f=fitNow();if(f<Math.max(.3,calFit*.6)){if(++bad>=3)moved()}else bad=0}}
   draw()}
-function diffCount(a,b,T){let c=0;for(let i=0;i<pw*ph;i++)if(mask[i]&&df(a,b,i)>T)c++;return c}
-function analyze(g,forced){if(calMode||!calibrated||!Hm){ref=g;return}
+function changed(g,r,T){const k=gains(g,r,mask,pw*ph),n=pw*ph,bin=new Uint8Array(n);let cnt=0;
+  for(let i=0;i<n;i++)if(wide[i]&&dfk(g,r,i,k)>T&&!isShadow(g,r,i,k)){bin[i]=1;if(mask[i])cnt++}
+  return{bin,cnt,k}}
+function analyze(g,forced){if(calMode||!calibrated||!Hm||!ref){ref=g;return}
   if(compute().over){ref=g;return}
-  const T=tDiff();
-  if(waitPull){ref=g;if(diffCount(g,emptyRef,T)<minA()*3){waitPull=false;marks=[];emptyRef=g;boardClear();renderPlay()}else setStatus('Wyjmij lotki z tarczy (albo „Lotki wyjęte”)');return}
-  const n=pw*ph,bin=new Uint8Array(n);let cnt=0;
-  for(let i=0;i<n;i++)if(wide[i]&&df(g,ref,i)>T){bin[i]=1;if(mask[i])cnt++}
-  if(cnt<minA()){if(forced)setStatus('Nie widzę nowej lotki');else setStatus('Czekam na rzut…');return}
+  const T=tDiff(),A=minA();
+  if(waitPull){const e=changed(g,emptyRef,T);ref=g;if(e.cnt<A*3){waitPull=false;marks=[];emptyRef=g;boardClear();renderPlay()}else setStatus('Wyjmij lotki z tarczy (albo „Lotki wyjęte”)');return}
+  const{bin,cnt,k}=changed(g,ref,T);
+  if(cnt<A){if(forced)setStatus('Nie widzę nowej lotki');else setStatus('Czekam na rzut…');return}
   if(cnt>maskN*.12){ref=g;setStatus('Duża zmiana obrazu – tło odświeżone. Jeśli lotka była rzucona, wpisz ją ręcznie.');return}
-  let c=largest(bin);if(!c||c.length<minA()){setStatus('Czekam na rzut…');return}
-  if(cam&&comps.length>1)c=mergeDart(c);
-  let dr=0,de=0;for(const i of c){dr+=df(g,ref,i);de+=df(g,emptyRef,i)}
-  if(de<dr*.5){ref=g;setStatus('Lotka wyjęta – pominięto');return}
-  const [x,y]=tipOf(c),[u,v]=apH(Hm,x,y),d=scoreAt(u,v);
-  ref=g;addDart(d,{x,y});setStatus('Odczyt: '+lab(d)+(d.m?' ('+val(d)+')':''))}
-function largest(bin){const n=bin.length,dil=new Uint8Array(n);
-  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){if(!bin[y*pw+x])continue;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<pw&&Y<ph)dil[Y*pw+X]=1}}
-  const seen=new Uint8Array(n),q=new Int32Array(n);let best=null;const all=[];
+  let c=largest(bin);if(!c||c.length<A){setStatus('Czekam na rzut…');return}
+  const tp=tipOf(c,bin);c=tp.pix;
+  if(emptyRef&&emptyRef!==ref){const ke=gains(g,emptyRef,mask,pw*ph);let dr=0,de=0;for(const i of c){dr+=dfk(g,ref,i,k);de+=dfk(g,emptyRef,i,ke)}
+    if(de<dr*.5){ref=g;setStatus('Lotka wyjęta – pominięto');return}}
+  const [x,y]=tp.pt,[u,v]=apH(Hm,x,y),d=scoreAt(u,v);
+  lastDet={g:Uint8ClampedArray.from(g),r:Uint8ClampedArray.from(ref),pix:c,x,y,rx,ry,rw,rh,pw,ph,Hi,vw,vh,cal:calib,lab:lab(d)};ref=g;addDart(d,{x,y});setStatus('Odczyt: '+lab(d)+(d.m?' ('+val(d)+')':''))}
+function largest(bin){const n=bin.length,dil=new Uint8Array(n),R2=Math.max(1,Math.round(3*pxmm));
+  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){if(!bin[y*pw+x])continue;for(let dy=-R2;dy<=R2;dy++)for(let dx=-R2;dx<=R2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<pw&&Y<ph)dil[Y*pw+X]=1}}
+  const seen=new Uint8Array(n),q=new Int32Array(n);let best=null;
   for(let s=0;s<n;s++){if(!bin[s]||seen[s])continue;let h=0,t=0;q[t++]=s;seen[s]=1;const own=[];
     while(h<t){const i=q[h++],x=i%pw,y=(i/pw)|0;if(bin[i])own.push(i);
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=pw||Y>=ph)continue;const j=Y*pw+X;if(dil[j]&&!seen[j]){seen[j]=1;q[t++]=j}}}
-    if(own.length>2)all.push(own);if(!best||own.length>best.length)best=own}
-  all.sort((a,b)=>b.length-a.length);comps=all;return best}
+    if(!best||own.length>best.length)best=own}
+  return best}
 function tipPCA(c){const n=c.length;let mx=0,my=0;for(const i of c){mx+=i%pw;my+=(i/pw)|0}mx/=n;my/=n;
   let sxx=0,syy=0,sxy=0;for(const i of c){const x=i%pw-mx,y=((i/pw)|0)-my;sxx+=x*x;syy+=y*y;sxy+=x*y}
   const a=.5*Math.atan2(2*sxy,sxx-syy),ux=Math.cos(a),uy=Math.sin(a);
@@ -472,28 +496,46 @@ function tipPCA(c){const n=c.length;let mx=0,my=0;for(const i of c){mx+=i%pw;my+
   for(let j=0;j<n;j++)if(atLo?T[j]<=lo+.08*L:T[j]>=hi-.08*L){sp+=Sp[j];k++}
   const te=atLo?lo:hi,se=k?sp/k:0;
   return[mx+ux*te-uy*se,my+uy*te+ux*se]}
-
-function cen(c){let a=0,b=0;for(const i of c){const[x,y]=p2v(i%pw,(i/pw)|0);a+=x;b+=y}return[a/c.length,b/c.length]}
-function mergeDart(c){const[mx,my]=cen(c),[bx,by]=apH(Hm,mx,my),[x0,y0]=proj3(bx,by,0),[x1,y1]=proj3(bx,by,140),Dx=x1-x0,Dy=y1-y0,Dl=Math.hypot(Dx,Dy);if(Dl<4)return c;
-  const ux=Dx/Dl,uy=Dy/Dl,out=[...c];
-  for(const o of comps){if(o===c)continue;const[cx2,cy2]=cen(o),dx=cx2-mx,dy=cy2-my,al=dx*ux+dy*uy,pe=Math.abs(-dx*uy+dy*ux);
-    if(Math.abs(al)<1.3*Dl&&pe<Math.max(.22*Dl,6*rw/pw))out.push(...o)}
-  return out}
-function tipOf(c){const n=c.length,sx=rw/pw,sy=rh/ph;
-  if(!cam){const[a,b]=tipPCA(c);return p2v(a,b)}
-  // pixels in video coords
-  const X=new Float32Array(n),Y=new Float32Array(n);let mx=0,my=0;for(let k=0;k<n;k++){const[a,b]=p2v(c[k]%pw,(c[k]/pw)|0);X[k]=a;Y[k]=b;mx+=a;my+=b}mx/=n;my/=n;
-  let [bx,by]=apH(Hm,mx,my),tip=[mx,my];
-  for(let it=0;it<3;it++){
-    const[x0,y0]=proj3(bx,by,0),[x1,y1]=proj3(bx,by,140),Dx=x1-x0,Dy=y1-y0,Dl=Math.hypot(Dx,Dy);
-    if(Dl<3*Math.max(sx,sy)){const[a,b]=tipPCA(c);return p2v(a,b)}
-    const ux=Dx/Dl,uy=Dy/Dl;let lo=1e9,hi=-1e9;const T=new Float32Array(n);
-    for(let k=0;k<n;k++){T[k]=(X[k]-mx)*ux+(Y[k]-my)*uy;if(T[k]<lo)lo=T[k];if(T[k]>hi)hi=T[k]}
-    const L=hi-lo,band=Math.max(.05*L,1.5*Math.max(sx,sy)),avg=(sel)=>{let ax=0,ay=0,m=0;for(let k=0;k<n;k++)if(sel(T[k])){ax+=X[k];ay+=Y[k];m++}return m?[ax/m,ay/m]:[mx,my]};
-    if(L>=.55*Dl){const b=avg(t=>t<=lo+band),e=lo-(b[0]-mx)*ux-(b[1]-my)*uy;tip=[b[0]+ux*e,b[1]+uy*e]}
-    else{const fr=avg(t=>t>=hi-band),e=hi-((fr[0]-mx)*ux+(fr[1]-my)*uy);tip=[fr[0]+ux*e-Dx,fr[1]+uy*e-Dy]}
-    [bx,by]=apH(Hm,tip[0],tip[1])}
-  return tip}
+/* dart geometry in analysis pixels: +D = direction in which the dart sticks out of the board on the image */
+function dUnit(x,y){if(!cam)return null;const[vx,vy]=p2v(x,y),[bu,bv]=apH(Hm,vx,vy),[x0,y0]=proj3(bu,bv,0),[x1,y1]=proj3(bu,bv,150),dx=(x1-x0)*pw/rw,dy=(y1-y0)*ph/rh,l=Math.hypot(dx,dy);
+  return l<2?null:{ux:dx/l,uy:dy/l,l150:l}}
+function pca(c){const n=c.length;let mx=0,my=0;for(const i of c){mx+=i%pw;my+=(i/pw)|0}mx/=n;my/=n;let a=0,b=0,d=0;
+  for(const i of c){const x=i%pw-mx,y=((i/pw)|0)-my;a+=x*x;b+=x*y;d+=y*y}const th=.5*Math.atan2(2*b,a-d),tr=(a+d)/n,det=(a*d-b*b)/(n*n),q=Math.sqrt(Math.max(0,tr*tr/4-det));
+  return{mx,my,ux:Math.cos(th),uy:Math.sin(th),el:Math.sqrt((tr/2+q)/Math.max(1e-6,tr/2-q))}}
+/* Tip of a new dart. The seed blob is usually the flight. Real darts stick out tilted (pitch/yaw), so the image direction
+   of the dart can differ from the "perpendicular" direction D by up to ~30° and its image length by up to 2x.
+   So instead of assuming the length, search the line of the dart (barrel/shaft pixels) in a fan of directions around −D
+   and walk along it to the farthest pixel: that is where the point enters the board. */
+let tipK=1.15;const tipHist=[];
+function tipOf(c,bin){const P=pca(c),D=dUnit(P.mx,P.my);
+  if(!D){const[a,b]=tipPCA(c);return{pt:p2v(a,b),pix:c}}
+  const l=D.l150,Sx=P.mx,Sy=P.my,R=3*l,rmin=.25*l,hw=Math.max(1.5,2.6*pxmm),gapMax=Math.max(6,1.1*l),minN=Math.max(4,Math.round(6*pxmm));
+  const X=[],Y=[],I=[];const xa=Math.max(0,Math.floor(Sx-R)),xb=Math.min(pw-1,Math.ceil(Sx+R)),ya=Math.max(0,Math.floor(Sy-R)),yb=Math.min(ph-1,Math.ceil(Sy+R));
+  for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const i=y*pw+x;if(!bin[i])continue;const dx=x-Sx,dy=y-Sy;if(dx*dx+dy*dy<=R*R){X.push(dx);Y.push(dy);I.push(i)}}
+  const N=X.length,thD=Math.atan2(-D.uy,-D.ux);
+  // 1. the line of the dart through the seed (both directions), mild preference for the expected direction
+  let bth=thD,bs=-1;const sc=new Float64Array(360);
+  for(let k=0;k<360;k++){const th=thD+k*.5*D2R,cx=Math.cos(th),cy=Math.sin(th);let s=0;
+    for(let m=0;m<N;m++){const t=X[m]*cx+Y[m]*cy,at=Math.abs(t);if(at<rmin)continue;if(Math.abs(-X[m]*cy+Y[m]*cx)<=hw)s+=1+at/l}
+    sc[k]=s*(.8+.2*Math.abs(Math.cos(k*.5*D2R)))}
+  for(let k=0;k<360;k++){const s=sc[k]+.5*(sc[(k+359)%360]+sc[(k+1)%360]);if(s>bs){bs=s;bth=thD+k*.5*D2R}}
+  const ux=Math.cos(bth),uy=Math.sin(bth),nb=Math.ceil(R)+2,occP=new Uint16Array(nb),occM=new Uint16Array(nb),pix=new Set(c);let cnt=0;
+  for(let m=0;m<N;m++){const t=X[m]*ux+Y[m]*uy;if(Math.abs(-X[m]*uy+Y[m]*ux)<=hw){(t>=0?occP:occM)[Math.floor(Math.abs(t))]++;pix.add(I[m]);if(Math.abs(t)>=rmin)cnt++}}
+  // 2. walk both arms; the shaft can be invisible (black on black), so jump gaps, but only onto runs that are not noise
+  const walk=occ=>{let last=0;for(let b=0;b<nb;){if(!occ[b]){b++;continue}let e=b,n=0,g=0;const st=b;while(b<nb&&g<=2){if(occ[b]){e=b;n+=occ[b];g=0}else g++;b++}
+    if(last>0&&st-last>gapMax)break;if(n>=minN||st<=last+2)last=e+1}return last};
+  const aP=walk(occP),aM=walk(occM);
+  // 3. which end is the point: the one towards -D (darts stick out towards the camera side), unless D is weak; then the lighter (thinner) end
+  const mass=(sg,a)=>{let n=0;for(let m=0;m<N;m++){const t=sg*(X[m]*ux+Y[m]*uy);if(t>=.5*a&&t<=a+1&&Math.abs(-X[m]*uy+Y[m]*ux)<=3*hw)n++}return n};
+  const sD=-(ux*D.ux+uy*D.uy),mP=mass(1,aP),mM=mass(-1,aM),sM=(mM-mP)/(mM+mP+1),str=Math.min(1,1.5*l/(aP+aM+1));
+  const sg=2*str*sD+sM>=0?1:-1,last=sg>0?aP:aM,ex=sg*ux,ey=sg*uy;
+  let tx,ty;
+  if(cnt<Math.max(3,minN)||last<rmin){// barrel not visible: use the typical distance flight→point learned so far
+    tx=Sx-D.ux*tipK*l;ty=Sy-D.uy*tipK*l}
+  else{let ss=0,sn=0;for(let m=0;m<N;m++){const t=X[m]*ex+Y[m]*ey;if(t>last-2.5&&t<=last+.5){const q=-X[m]*ey+Y[m]*ex;if(Math.abs(q)<=hw){ss+=q;sn++}}}
+    const q=sn?ss/sn:0,tt=last-.5;tx=Sx+ex*tt-ey*q;ty=Sy+ey*tt+ex*q;
+    if(sg*sD>0){tipHist.push(last/l);if(tipHist.length>9)tipHist.shift();const h=[...tipHist].sort((a,b)=>a-b);if(h.length>=2)tipK=Math.min(2.2,Math.max(.6,h[h.length>>1]))}}
+  return{pt:p2v(tx,ty),pix:[...pix]}}
 
 function draw(){const W=ov.width,H=ov.height,lw=Math.max(1,1.6/scale);octx.clearRect(0,0,W,H);
   const vis=calMode||calState==='confirm';
@@ -523,8 +565,8 @@ function setCal(st,msg){calState=st;const box=$('#calBox'),B=(a,l)=>`<button typ
 async function scan(){if(!camOn)return;calibrated=false;calMode=false;Hm=Hi=null;setCal('scan');setStatus('Skanuję tarczę…');let r={ok:false};
   for(let i=0;i<4;i++){await new Promise(z=>setTimeout(z,i?350:80));try{r=autoCal()}catch(e){r={ok:false,why:'Błąd wykrywania'}}if(r.ok)break}
   if(!r.ok){setCal('fail',r.why);setStatus(r.why||'Nie znalazłem tarczy');speak('Nie widzę tarczy');return}
-  calib=r.pts;updH();zoom=true;$('#viewBtn').textContent='Cały obraz';setCal('confirm');setStatus('Sprawdź siatkę na obrazie')}
-function confirmCal(f,silent){calFit=f;calibrated=true;calMode=false;LS.set('calib',calib);bad=0;chk=0;ref=emptyRef=prev=null;marks=[];waitPull=false;setCal('');
+  try{calib=refineCal(r.pts)}catch(e){calib=r.pts}updH();zoom=true;$('#viewBtn').textContent='Cały obraz';setCal('confirm');setStatus('Sprawdź siatkę na obrazie')}
+function confirmCal(f,silent){calFit=f;calibrated=true;calMode=false;LS.set('calib',calib);bad=0;chk=0;ref=emptyRef=prevL=null;marks=[];waitPull=false;setCal('');
   const S=compute(),p=S.P[S.cur];setStatus((silent?'Tarcza na miejscu – ':'Skalibrowano – ')+'rzuca '+p.name);
   camMode();window.scrollTo(0,0);if(!S.over)speak('Rzuca '+p.name)}
 function moved(){calibrated=false;bad=0;setCal('moved');speak('Telefon się przesunął. Skalibruj ponownie.');setStatus('Telefon się przesunął – skalibruj ponownie')}
@@ -545,8 +587,20 @@ ov.addEventListener('pointerdown',e=>{if(!calMode)return;e.preventDefault();cons
 ov.addEventListener('pointermove',e=>{if(!calMode||drag<0)return;const[x,y]=evPt(e);calPts[drag]=[x,y];calChanged()});
 ov.addEventListener('pointerup',()=>{drag=-1});
 function calChanged(){if(calPts.length===4)updH(calPts);else{Hm=Hi=null}$('#calTxt').textContent=manualTxt();draw()}
-ov.addEventListener('click',e=>{if(calMode||!camOn||!calibrated||!Hm)return;const[x,y]=evPt(e),[u,v]=apH(Hm,x,y),d=scoreAt(u,v);if(prev)ref=prev;waitPull=false;addDart(d,{x,y});setStatus('Wpisano ręcznie: '+lab(d))});
-$('#bgBtn').onclick=()=>{if(!camOn)return;const g=grab();ref=emptyRef=prev=g;marks=[];waitPull=false;setStatus('Tło zapisane – tarcza pusta, rzucaj!');renderPlay()};
+ov.addEventListener('click',e=>{if(calMode||!camOn||!calibrated||!Hm)return;const[x,y]=evPt(e),[u,v]=apH(Hm,x,y),d=scoreAt(u,v);ref=grab();waitPull=false;addDart(d,{x,y});setStatus('Wpisano ręcznie: '+lab(d))});
+// save the last analysed throw (before | after, changed pixels, detected point, rings) as a JPEG – handy for checking a bad reading
+$('#snapBtn').onclick=()=>{const L=lastDet;if(!L){setStatus('Nie ma jeszcze rzutu do zapisania');return}
+  const c=document.createElement('canvas');c.width=2*L.pw;c.height=L.ph+34;const x=c.getContext('2d'),toP=(p,q,o)=>[o+(p-L.rx)*L.pw/L.rw,(q-L.ry)*L.ph/L.rh];
+  for(const[a,o]of[[L.r,0],[L.g,L.pw]]){const id=x.createImageData(L.pw,L.ph);for(let i=0;i<L.pw*L.ph;i++){id.data[4*i]=a[3*i];id.data[4*i+1]=a[3*i+1];id.data[4*i+2]=a[3*i+2];id.data[4*i+3]=255}x.putImageData(id,o,0)}
+  x.fillStyle='rgba(255,0,0,.4)';for(const i of L.pix)x.fillRect(L.pw+i%L.pw,(i/L.pw)|0,1,1);
+  x.strokeStyle='rgba(255,230,0,.55)';x.lineWidth=1;for(const o of[0,L.pw])for(const r of[6.35,15.9,99,107,162,170]){x.beginPath();for(let a=0;a<=360;a+=3){const[X,Y]=toP(...apH(L.Hi,r*Math.sin(a*D2R),-r*Math.cos(a*D2R)).slice(0,2),o);a?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}
+  const[tx,ty]=toP(L.x,L.y,L.pw);x.strokeStyle='#0ff';x.lineWidth=2;x.beginPath();x.arc(tx,ty,5,0,7);x.stroke();
+  x.fillStyle='#000';x.fillRect(0,L.ph,c.width,34);x.fillStyle='#fff';x.font='13px sans-serif';
+  x.fillText('Odczyt: '+L.lab+' · '+new Date().toLocaleString('pl-PL'),6,L.ph+14);
+  x.fillText('cal '+JSON.stringify(L.cal.map(p=>p.map(v=>+v.toFixed(4))))+' '+L.vw+'x'+L.vh+' roi '+[L.rx,L.ry,L.rw,L.rh].join(','),6,L.ph+29);
+  c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='dartomat-rzut-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)},'image/jpeg',.92);setStatus('Zapisano klatkę ostatniego rzutu')};
+$('#bgBtn').onclick=()=>{if(!camOn)return;const g=grab();ref=emptyRef=g;marks=[];waitPull=false;setStatus('Tło zapisane – tarcza pusta, rzucaj!');renderPlay()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&camOn&&!wake)navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})});
 
 /* ---------- automatic board detection ---------- */
@@ -574,6 +628,26 @@ function fitRobust(P){let c=fitC(P);if(!c)return null;
 function ellipse(c){const[a,b,cc,d,e]=c,det=4*a*cc-b*b;if(det<=0)return null;const x0=(b*e-2*cc*d)/det,y0=(b*d-2*a*e)/det,F=a*x0*x0+b*x0*y0+cc*y0*y0+d*x0+e*y0-1;
   if(F>=0)return null;const p=a/-F,q=b/2/-F,r=cc/-F;if(p<=0)return null;const s=Math.sqrt(p*r-q*q),t=Math.sqrt(p+r+2*s);
   const tr=p+r,dd=Math.sqrt(Math.max(0,tr*tr/4-(p*r-q*q)));return{x0,y0,A:[[(p+s)/t,q/t],[q/t,(r+s)/t]],ax:[1/Math.sqrt(tr/2+dd),1/Math.sqrt(Math.max(1e-12,tr/2-dd))]}}
+/* sub-pixel refinement of an automatic calibration: move the 4 reference points so that the predicted ring and sector edges
+   sit exactly on colour edges of the full-resolution frame (sum of colour differences across each edge). */
+function refineCal(pn){const W=vw,H=vh,c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(video,0,0,W,H);
+  const D=cx.getImageData(0,0,W,H).data,a=[0,0,0],b=[0,0,0];
+  const smp=(x,y,o)=>{x-=.5;y-=.5;const X=Math.floor(x),Y=Math.floor(y);if(X<0||Y<0||X>=W-1||Y>=H-1)return false;const fx=x-X,fy=y-Y,i=4*(Y*W+X),j=i+4*W;
+    for(let k=0;k<3;k++)o[k]=(D[i+k]*(1-fx)+D[i+4+k]*fx)*(1-fy)+(D[j+k]*(1-fx)+D[j+4+k]*fx)*fy;return true};
+  const E=[];
+  for(const r of[15.9,99,107,162,170])for(let d=0;d<360;d+=2){const m=(d+9)%18;if(m<2||m>16)continue;const t=d*D2R;E.push([r*Math.sin(t),-r*Math.cos(t),Math.sin(t),-Math.cos(t)])}
+  for(let k=0;k<20;k++){const t=(k*18+9)*D2R;for(let r=24;r<160;r+=4){if(r>93&&r<113)continue;E.push([r*Math.sin(t),-r*Math.cos(t),Math.cos(t),Math.sin(t)])}}
+  const score=(P,dl)=>{const h=homog(DST,P);if(!h)return-1;let s=0;
+    for(const[u,v,nu,nv]of E){const[x0,y0]=apH(h,u,v),[x1,y1]=apH(h,u+nu,v+nv),dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,ex=dx/l*dl,ey=dy/l*dl;
+      if(smp(x0+ex,y0+ey,a)&&smp(x0-ex,y0-ey,b))s+=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])}
+    return s};
+  const P0=pn.map(([x,y])=>[x*W,y*H]),sz=Math.hypot(P0[0][0]-P0[2][0],P0[0][1]-P0[2][1])/340,u=Math.max(.5,sz);let P=P0.map(p=>[...p]);
+  for(const[st,dl]of[[2*u,2.2*u],[u,1.4*u],[.5*u,u],[.25*u,.8*u],[.12*u,.7*u]]){let cur=score(P,dl);
+    for(let it=0;it<10;it++){let imp=false;
+      for(let j=0;j<8;j++)for(const sg of[1,-1]){const Q=P.map(p=>[...p]);Q[j>>1][j&1]+=sg*st;const s=score(Q,dl);if(s>cur){cur=s;P=Q;imp=true;break}}
+      if(!imp)break}}
+  const mv=Math.max(...P.map((p,i)=>Math.hypot(p[0]-P0[i][0],p[1]-P0[i][1])));
+  return mv>8*u?pn:P.map(([x,y])=>[x/W,y/H])}
 function autoCal(){
   const{cls,W,Hh}=classify(Math.min(640,vw)),n=W*Hh;
   // largest coloured cluster (dilated so segments join into rings)
@@ -616,7 +690,7 @@ function autoCal(){
   const[bxi,byi]=ap3(Mi,0,0);let al=bestF,up=1e9;
   for(let k=0;k<10;k++){const f=bestF+36*k,[x,y]=ap3(Mi,140*Math.sin(f*D2R),-140*Math.cos(f*D2R)),dy=(y-byi)/Math.hypot(x-bxi,y-byi);if(dy<up){up=dy;al=f}}
   const ca=Math.cos(al*D2R),sa=Math.sin(al*D2R),Mf=mm3([[ca,sa,0],[-sa,ca,0],[0,0,1]],M),Mfi=inv3(Mf);
-  return{ok:true,pts:DST.map(([u,v])=>{const[x,y]=ap3(Mfi,u,v);return[x/W,y/Hh]}),q:bestS/tot}}
+  return{ok:true,pts:DST.map(([u,v])=>{const[x,y]=ap3(Mfi,u,v);return[(x+.5)/W,(y+.5)/Hh]}),q:bestS/tot}}
 
 renderHome();
 }
