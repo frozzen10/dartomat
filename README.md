@@ -18,11 +18,12 @@ Przeglądarka daje dostęp do kamery tylko przez **https**, dlatego plik trzeba 
 
 Otwórz adres w Chrome (Android) lub Safari (iPhone) i zezwól na kamerę. „Dodaj do ekranu głównego” da ikonę jak w zwykłej aplikacji.
 
-## Ustawienie kamery
-1. Telefon na statywie, 0,5–1,5 m od tarczy, z boku lub poniżej, pod kątem 30–60°, cała tarcza w kadrze.
-2. **Kalibruj** → dotknij zewnętrznej krawędzi pierścienia podwójnego na środku pól 20, 6, 3, 11. Siatka musi pokryć tarczę (punkty można przeciągać).
-3. Pusta tarcza → **Zeruj tło**. Rzucaj; po ustaniu ruchu aplikacja liczy trafienie.
-4. Po 3 lotkach wyjmij je – pusta tarcza przełącza na następnego gracza.
+## Jak grać z kamerą
+1. Telefon na statywie, 0,5–1,5 m od tarczy, z boku lub poniżej, cała tarcza w kadrze, telefon pionowo.
+2. **Start gry** – kamera włącza się sama i sama wykrywa tarczę (po czerwono-zielonych pierścieniach, pod dowolnym kątem).
+   Żółte numery na podglądzie pokazują, jak aplikacja widzi tarczę. Jeśli 20 jest w złym miejscu – **Obróć numery**.
+3. Rzucaj z pustą tarczą na start. Każde trafienie jest liczone i odczytywane głosem.
+4. Po 3 lotkach: komunikat z wynikiem tury i imieniem następnego gracza. Wyjmij lotki – gracz przełącza się sam.
 
 ## Jak działa detekcja
 Porównuje klatkę po rzucie z klatką przed rzutem (różnica kolorów), znajduje nowy obiekt (lotkę),
