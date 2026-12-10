@@ -20,10 +20,13 @@ Otwórz adres w Chrome (Android) lub Safari (iPhone) i zezwól na kamerę. „Do
 
 ## Jak grać z kamerą
 1. Telefon na statywie, 0,5–1,5 m od tarczy, z boku lub poniżej, cała tarcza w kadrze, telefon pionowo.
-2. **Start gry** – kamera włącza się sama i sama wykrywa tarczę (po czerwono-zielonych pierścieniach, pod dowolnym kątem).
-   Żółte numery na podglądzie pokazują, jak aplikacja widzi tarczę. Jeśli 20 jest w złym miejscu – **Obróć numery**.
-3. Rzucaj z pustą tarczą na start. Każde trafienie jest liczone i odczytywane głosem.
-4. Po 3 lotkach: komunikat z wynikiem tury i imieniem następnego gracza. Wyjmij lotki – gracz przełącza się sam.
+2. **Start gry** – kamera włącza się sama. Przy pustej tarczy naciśnij **Kalibruj**: aplikacja zeskanuje tarczę
+   (po czerwono-zielonych pierścieniach, pod dowolnym kątem) i pokaże siatkę z numerami. Jeśli pasuje – **Pasuje**,
+   jeśli 20 jest w złym miejscu – **Obróć numery**. Jest też tryb **Ręcznie** (4 punkty).
+3. Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to wykryje i poprosi o ponowną kalibrację.
+4. Podgląd jest mały i przybliżony do samej tarczy (**Cały obraz** pokazuje pełny kadr).
+5. Każde trafienie jest liczone i odczytywane głosem. Po 3 lotkach – komunikat i imię następnego gracza;
+   wyjmij lotki, a gracz przełączy się sam.
 
 ## Jak działa detekcja
 Porównuje klatkę po rzucie z klatką przed rzutem (różnica kolorów), znajduje nowy obiekt (lotkę),

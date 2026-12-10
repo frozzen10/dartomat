@@ -75,9 +75,13 @@ table.ct{width:100%;border-collapse:collapse;margin-top:10px;background:var(--ca
 .keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
 .keys button{min-height:52px;font:700 22px "Barlow Condensed";padding:0}
 .keys .w2{grid-column:span 2}
-.camwrap{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
-.camwrap video,.camwrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.camwrap{position:relative;background:#000;border-radius:14px;overflow:hidden;height:min(30vh,280px);transition:height .25s}
+.camwrap.tall{height:min(62vh,640px)}
+.stage{position:absolute;left:0;top:0;width:100%;height:100%}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .camwrap.cal canvas{touch-action:none}
+.calbox{position:absolute;left:8px;right:8px;bottom:8px;background:#111614e8;color:#fff;border-radius:12px;padding:10px 12px}
+.calbox[hidden]{display:none}.calbox p{margin:0 0 8px;font-weight:600}.calbox button{background:#ffffff14;border-color:#ffffff40;color:#fff}.calbox button[data-act=ok],.calbox button[data-act=scan]{background:var(--red);border-color:var(--red)}
 .cammsg[hidden]{display:none}.cammsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#dfe;padding:20px;font-size:15px}
 .status{margin:8px 0;font-weight:600;min-height:24px}
 .row{display:flex;flex-wrap:wrap;gap:6px}.row button{flex:1 1 120px}
@@ -133,10 +137,10 @@ table.res{width:100%;border-collapse:collapse;margin:8px 0}.res td,.res th{paddi
     <div class="keys" id="keys"></div>
   </div>
   <div class="panel" id="cam" hidden>
-    <div class="camwrap" id="camwrap"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas><div class="cammsg" id="camMsg">Kamera wyłączona</div></div>
+    <div class="camwrap" id="camwrap"><div class="stage" id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas></div><div class="cammsg" id="camMsg">Kamera wyłączona</div>
+      <div class="calbox" id="calBox" hidden><p id="calTxt"></p><div class="row" id="calRow"></div></div></div>
     <div class="status" id="camStatus" aria-live="polite"></div>
-    <div class="row"><button id="camBtn" type="button">Włącz kamerę</button><button id="autoBtn" type="button">Wykryj tarczę</button><button id="rotBtn" type="button">Obróć numery</button><button id="calBtn" type="button">Ręcznie</button><button id="bgBtn" type="button">Zeruj tło</button></div>
-    <div class="calhelp" id="calHelp" hidden></div>
+    <div class="row"><button id="camBtn" type="button">Włącz kamerę</button><button id="recalBtn" type="button">Kalibruj</button><button id="viewBtn" type="button">Cały obraz</button><button id="bgBtn" type="button">Zeruj tło</button></div>
     <label class="sens">Czułość <input type="range" id="sens" min="1" max="10" value="5"></label>
     <p class="note">Zły odczyt? Naciśnij „Cofnij” i dotknij miejsca trafienia na obrazie albo wpisz je na klawiaturze.</p>
   </div>
@@ -324,7 +328,7 @@ const RULES={
  atc:['Dookoła tarczy',['Trafiaj kolejno 1, 2, 3 … 20, a na koniec bull (zielony lub środek).','Liczy się tylko trafienie w bieżący cel, w dowolny pierścień.','Z opcją „przeskakują” podwójne przesuwa o 2 cele, potrójne o 3.','Wygrywa pierwszy, kto trafi bull. Licznik pokazuje, ile lotek zużyto.']],
  hs:['Najwięcej punktów',['Gra trwa ustaloną liczbę rund po 3 lotki.','Każda lotka dodaje swoją wartość, bez fur i bez wymogów wejścia czy wyjścia.','Po ostatniej rundzie wygrywa najwyższa suma. Przy remisie – dogrywka po jednej lotce.']],
  board:['Punktacja tarczy',['Wąski zewnętrzny pierścień = podwójne (×2), wąski wewnętrzny = potrójne (×3), szerokie pola = wartość pola.','Zielony pierścień wokół środka = 25, czerwony środek (bull) = 50 i liczy się jako podwójne.','Lotka, która odpadła lub wbiła się poza pierścień podwójnych, to pudło (0).']],
- cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,5–1,5 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Lotki mają być widoczne z profilu, a cała tarcza w kadrze. Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Tarcza wykrywa się sama</b> po włączeniu kamery – po czerwonych i zielonych pierścieniach, pod dowolnym kątem do ok. 70°. Siatka na obrazie pokazuje, co aplikacja widzi. Jeśli „20” jest w złym miejscu, użyj „Ręcznie”.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Detekcja z jednej kamery jest przybliżona, szczególnie gdy lotki się zasłaniają. Zły odczyt cofnij i dotknij właściwego miejsca na obrazie.','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.']]};
+ cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,5–1,5 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Lotki mają być widoczne z profilu, a cała tarcza w kadrze. Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Detekcja z jednej kamery jest przybliżona, szczególnie gdy lotki się zasłaniają. Zły odczyt cofnij i dotknij właściwego miejsca na obrazie.','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.']]};
 function showRules(k){const keys=['x01','cricket','atc','hs','board','cam'];k=k||cfg.game;
   openSheet(`<div class="shead"><h2>Zasady</h2><button type="button" data-close>Zamknij</button></div><div class="chips">${keys.map(x=>`<button type="button" class="chip${x===k?' on':''}" data-rule="${x}">${RULES[x][0]}</button>`).join('')}</div><h3>${RULES[k][0]}</h3><ul>${RULES[k][1].map(l=>`<li>${l}</li>`).join('')}</ul>`)}
 function openSheet(h){$('#sheetBody').innerHTML=h;$('#sheet').hidden=false}
@@ -339,9 +343,10 @@ function showWin(S){const w=S.over.w.map(i=>S.P[i].name);
 /* ---------- camera + detection ---------- */
 const video=$('#vid'),ov=$('#ov'),octx=ov.getContext('2d');
 const pc=document.createElement('canvas'),pctx=pc.getContext('2d',{willReadFrequently:true});
+const cc=document.createElement('canvas'),cctx=cc.getContext('2d',{willReadFrequently:true});
 let stream=null,camOn=false,timer=null,vw=640,vh=480,pw=320,ph=240,Hm=null,Hi=null,mask=null,maskN=0,wide=null;
 let prev=null,ref=null,emptyRef=null,stable=0,analyzed=true,waitPull=false,marks=[],calMode=false,calPts=[],drag=-1,wake=null;
-let calib=LS.get('calib',null),autoOK=false,autoTry=0;
+let calib=LS.get('calib',null),calibrated=false,calFit=0,calState='',zoom=true,chk=0,bad=0,scale=1;
 const DST=[[0,-170],[170,0],[0,170],[-170,0]];
 const setStatus=t=>{$('#camStatus').textContent=t};
 const sens=()=>+$('#sens').value;
@@ -361,6 +366,7 @@ function updH(pts){Hm=Hi=null;mask=null;wide=null;maskN=0;
   mask=new Uint8Array(pw*ph);wide=new Uint8Array(pw*ph);const sx=vw/pw,sy=vh/ph;
   for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const[u,v,w]=apH(Hm,(x+.5)*sx,(y+.5)*sy),r=Math.hypot(u,v);if(w*wc>0&&r<480){wide[y*pw+x]=1;if(r<230){mask[y*pw+x]=1;maskN++}}}}
 
+
 async function startCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#camMsg').textContent='Ta przeglądarka nie daje dostępu do kamery. Otwórz aplikację przez https w Chrome lub Safari na telefonie. Do tego czasu użyj klawiatury.';return}
   $('#camMsg').textContent='Uruchamiam kamerę…';
@@ -368,16 +374,26 @@ async function startCam(){
   catch(e){$('#camMsg').textContent='Brak dostępu do kamery ('+(e&&e.name||'błąd')+'). W podglądzie Claude kamera jest zablokowana – otwórz aplikację przez https w przeglądarce telefonu i zezwól na kamerę.';return}
   video.srcObject=stream;try{await video.play()}catch(e){}
   if(!video.videoWidth)await new Promise(r=>{video.onloadedmetadata=r;setTimeout(r,3000)});
-  vw=video.videoWidth||640;vh=video.videoHeight||480;ov.width=vw;ov.height=vh;$('#camwrap').style.aspectRatio=vw+'/'+vh;
+  vw=video.videoWidth||640;vh=video.videoHeight||480;ov.width=vw;ov.height=vh;
   pw=320;ph=Math.round(320*vh/vw);pc.width=pw;pc.height=ph;
-  camOn=true;$('#camMsg').hidden=true;$('#camBtn').textContent='Wyłącz kamerę';updH();prev=ref=emptyRef=null;
-  setStatus('Szukam tarczy…');autoTry=0;
-  clearInterval(timer);timer=setInterval(tick,120);setTimeout(()=>tryAuto(true),900);
+  camOn=true;calibrated=false;Hm=Hi=null;prev=ref=emptyRef=null;$('#camMsg').hidden=true;$('#camBtn').textContent='Wyłącz kamerę';layoutCam();
+  clearInterval(timer);timer=setInterval(tick,120);setStatus('Sprawdzam tarczę…');setTimeout(checkSaved,900);
   try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
-function stopCam(){autoOK=false;clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;camOn=false;waitPull=false;
+function checkSaved(){if(!camOn)return;if(calib){updH();const f=Hi?fitNow():0;if(f>.5){confirmCal(f,true);return}}Hm=Hi=null;setCal('need');setStatus('Potrzebna kalibracja')}
+function stopCam(){clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;camOn=false;waitPull=false;calibrated=false;calMode=false;setCal('');
   $('#camMsg').hidden=false;$('#camMsg').textContent='Kamera wyłączona';$('#camBtn').textContent='Włącz kamerę';octx.clearRect(0,0,ov.width,ov.height);
   try{wake&&wake.release()}catch(e){}wake=null}
 $('#camBtn').onclick=()=>camOn?stopCam():startCam();
+
+function layoutCam(){const wr=$('#camwrap'),W=wr.clientWidth,H=wr.clientHeight;if(!W||!H||!vw)return;let sc,cx,cy;
+  if(Hi&&zoom&&((calibrated&&!calState)||calState==='confirm')){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(let k=0;k<36;k++){const t=k*10*D2R,[x,y]=apH(Hi,215*Math.sin(t),-215*Math.cos(t));x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+    sc=Math.min(W/(x1-x0),H/(y1-y0));cx=(x0+x1)/2;cy=(y0+y1)/2}
+  else{sc=Math.min(W/vw,H/vh);cx=vw/2;cy=vh/2}
+  scale=sc;const st=$('#stage').style;st.width=vw*sc+'px';st.height=vh*sc+'px';st.left=(W/2-cx*sc)+'px';st.top=(H/2-cy*sc)+'px';draw()}
+window.addEventListener('resize',()=>{if(camOn)layoutCam()});
+$('#camwrap').addEventListener('transitionend',()=>{if(camOn)layoutCam()});
+$('#viewBtn').onclick=()=>{zoom=!zoom;$('#viewBtn').textContent=zoom?'Cały obraz':'Przybliż tarczę';layoutCam()};
 
 function grab(){pctx.drawImage(video,0,0,pw,ph);const D=pctx.getImageData(0,0,pw,ph).data,n=pw*ph,g=new Float32Array(n*3),t=new Float32Array(n*3);
   for(let i=0;i<n;i++){g[3*i]=D[4*i];g[3*i+1]=D[4*i+1];g[3*i+2]=D[4*i+2]}
@@ -386,16 +402,16 @@ function grab(){pctx.drawImage(video,0,0,pw,ph);const D=pctx.getImageData(0,0,pw
   return g}
 const df=(a,b,i)=>(Math.abs(a[3*i]-b[3*i])+Math.abs(a[3*i+1]-b[3*i+1])+Math.abs(a[3*i+2]-b[3*i+2]))/2;
 const tMot=()=>10+(10-sens())*1.5,tDiff=()=>14+(10-sens())*2.5,minA=()=>4+(10-sens())*2;
-function tick(){if(!camOn||!video.videoWidth)return;if(!autoOK&&!Hm&&!calMode&&++autoTry%16===0)tryAuto(true);const g=grab();
+function tick(){if(!camOn||!video.videoWidth)return;const g=grab();
   if(!ref){ref=emptyRef=prev=g;draw();return}
-  const T=tMot();let mot=0;for(let i=0;i<pw*ph;i++)if((!mask||mask[i])&&df(g,prev,i)>T)mot++;
+  const T=tMot(),um=calibrated&&mask;let mot=0;for(let i=0;i<pw*ph;i++)if((!um||mask[i])&&df(g,prev,i)>T)mot++;
   prev=g;
-  if(mot>Math.max(6,(maskN||pw*ph)*.002)){stable=0;analyzed=false;if(!calMode&&!waitPull)setStatus('Ruch…')}
-  else if(++stable>=4&&!analyzed){analyzed=true;analyze(g,false)}
+  if(mot>Math.max(6,(um?maskN:pw*ph)*.002)){stable=0;analyzed=false;if(calibrated&&!waitPull)setStatus('Ruch…')}
+  else if(++stable>=4){if(!analyzed){analyzed=true;if(calibrated)analyze(g,false)}
+    else if(calibrated&&!waitPull&&++chk%14===0){const f=fitNow();if(f<Math.max(.3,calFit*.6)){if(++bad>=3)moved()}else bad=0}}
   draw()}
 function diffCount(a,b,T){let c=0;for(let i=0;i<pw*ph;i++)if(mask[i]&&df(a,b,i)>T)c++;return c}
-function analyze(g,forced){if(calMode)return;
-  if(!Hm){ref=g;setStatus('Najpierw skalibruj tarczę');return}
+function analyze(g,forced){if(calMode||!calibrated||!Hm){ref=g;return}
   if(compute().over){ref=g;return}
   const T=tDiff();
   if(waitPull){ref=g;if(diffCount(g,emptyRef,T)<minA()*3){waitPull=false;marks=[];emptyRef=g;boardClear();renderPlay()}else setStatus('Wyjmij lotki z tarczy (albo „Lotki wyjęte”)');return}
@@ -429,39 +445,73 @@ function tipOf(c){const n=c.length;let mx=0,my=0;for(const i of c){mx+=i%pw;my+=
   const te=atLo?lo:hi,se=k?sp/k:0;
   return[mx+ux*te-uy*se,my+uy*te+ux*se]}
 
-function draw(){const W=ov.width,H=ov.height,lw=Math.max(1.5,W/450);octx.clearRect(0,0,W,H);
-  if(Hi){octx.save();octx.strokeStyle=calMode?'#ffe14d':'rgba(255,255,255,.45)';octx.lineWidth=lw;
+
+function draw(){const W=ov.width,H=ov.height,lw=Math.max(1,1.6/scale);octx.clearRect(0,0,W,H);
+  const vis=calMode||calState==='confirm';
+  if(Hi&&(calibrated||vis)){octx.save();octx.strokeStyle=vis?'#ffe14d':'rgba(255,255,255,.5)';octx.lineWidth=lw*(vis?1.4:1);
     for(const r of[6.35,15.9,99,107,162,170]){octx.beginPath();for(let k=0;k<=72;k++){const t=k*5*D2R,[x,y]=apH(Hi,r*Math.sin(t),-r*Math.cos(t));k?octx.lineTo(x,y):octx.moveTo(x,y)}octx.stroke()}
     for(let i=0;i<20;i++){const t=(i*18-9)*D2R,[x0,y0]=apH(Hi,15.9*Math.sin(t),-15.9*Math.cos(t)),[x1,y1]=apH(Hi,170*Math.sin(t),-170*Math.cos(t));octx.beginPath();octx.moveTo(x0,y0);octx.lineTo(x1,y1);octx.stroke()}
-    {octx.fillStyle=calMode?'#ffe14d':'rgba(255,225,77,.8)';octx.font=`700 ${lw*11}px Barlow Condensed,sans-serif`;octx.textAlign='center';octx.textBaseline='middle';SEG.forEach((s,i)=>{const t=i*18*D2R,[x,y]=apH(Hi,190*Math.sin(t),-190*Math.cos(t));octx.fillText(s,x,y)})}
-    octx.restore()}
-  if(calMode){calPts.forEach(([x,y],i)=>{octx.beginPath();octx.arc(x,y,lw*9,0,7);octx.fillStyle='#d7262ecc';octx.fill();octx.lineWidth=lw;octx.strokeStyle='#fff';octx.stroke();
-    octx.fillStyle='#fff';octx.font=`700 ${lw*9}px Barlow Condensed,sans-serif`;octx.textAlign='center';octx.textBaseline='middle';octx.fillText(['20','6','3','11'][i],x,y)})}
-  else marks.forEach(m=>{octx.beginPath();octx.arc(m.x,m.y,lw*5,0,7);octx.fillStyle='#ffe14d';octx.fill();octx.lineWidth=lw;octx.strokeStyle='#000';octx.stroke();
-    octx.font=`700 ${lw*10}px Barlow Condensed,sans-serif`;octx.textAlign='left';octx.textBaseline='middle';octx.lineWidth=lw*3;octx.strokeText(m.l,m.x+lw*8,m.y);octx.fillStyle='#fff';octx.fillText(m.l,m.x+lw*8,m.y)})}
+    octx.fillStyle=vis?'#ffe14d':'rgba(255,225,77,.85)';octx.font=`700 ${lw*13}px Barlow Condensed,sans-serif`;octx.textAlign='center';octx.textBaseline='middle';
+    SEG.forEach((s,i)=>{const t=i*18*D2R,[x,y]=apH(Hi,192*Math.sin(t),-192*Math.cos(t));octx.fillText(s,x,y)});octx.restore()}
+  if(calMode){calPts.forEach(([x,y],i)=>{octx.beginPath();octx.arc(x,y,lw*10,0,7);octx.fillStyle='#d7262ecc';octx.fill();octx.lineWidth=lw;octx.strokeStyle='#fff';octx.stroke();
+    octx.fillStyle='#fff';octx.font=`700 ${lw*10}px Barlow Condensed,sans-serif`;octx.textAlign='center';octx.textBaseline='middle';octx.fillText(['20','6','3','11'][i],x,y)})}
+  else if(calibrated)marks.forEach(m=>{octx.beginPath();octx.arc(m.x,m.y,lw*5,0,7);octx.fillStyle='#ffe14d';octx.fill();octx.lineWidth=lw;octx.strokeStyle='#000';octx.stroke();
+    octx.font=`700 ${lw*12}px Barlow Condensed,sans-serif`;octx.textAlign='left';octx.textBaseline='middle';octx.lineWidth=lw*3;octx.strokeText(m.l,m.x+lw*8,m.y);octx.fillStyle='#fff';octx.fillText(m.l,m.x+lw*8,m.y)})}
 
+/* ---------- calibration flow ---------- */
 const CALTXT=['środek pola 20','środek pola 6','środek pola 3','środek pola 11'];
-function calHelp(){$('#calHelp').innerHTML=calPts.length<4?`Dotknij <b>zewnętrznej krawędzi pierścienia podwójnego</b>: ${CALTXT[calPts.length]} (punkt ${calPts.length+1} z 4).`:'Siatka powinna pokrywać tarczę. Przeciągnij punkty, żeby poprawić, potem naciśnij „Zapisz kalibrację”.';
-  $('#calBtn').textContent=calPts.length===4?'Zapisz kalibrację':'Anuluj kalibrację'}
-$('#calBtn').onclick=()=>{if(!camOn){setStatus('Najpierw włącz kamerę');return}
-  if(!calMode){calMode=true;calPts=[];Hm=Hi=null;$('#camwrap').classList.add('cal');$('#calHelp').hidden=false;calHelp();setStatus('Kalibracja');draw();return}
-  if(calPts.length===4){calib=calPts.map(([x,y])=>[x/vw,y/vh]);LS.set('calib',calib);autoOK=true}
-  calMode=false;$('#camwrap').classList.remove('cal');$('#calHelp').hidden=true;$('#calBtn').textContent='Ręcznie';updH();ref=emptyRef=null;marks=[];
-  setStatus(Hm?'Kalibracja zapisana – rzucaj!':'Brak kalibracji');draw()};
+const manualTxt=()=>calPts.length<4?`Dotknij zewnętrznej krawędzi pierścienia podwójnego: ${CALTXT[calPts.length]} (punkt ${calPts.length+1} z 4).`:'Przeciągnij punkty, aż siatka pokryje tarczę, i naciśnij Zapisz.';
+function setCal(st,msg){calState=st;const box=$('#calBox'),B=(a,l)=>`<button type="button" data-act="${a}">${l}</button>`;
+  $('#camwrap').classList.toggle('tall',!!st);$('#camwrap').classList.toggle('cal',st==='manual');
+  const M={need:['Ustaw telefon tak, żeby cała tarcza była w kadrze, i naciśnij Kalibruj.',B('scan','Kalibruj')],
+    scan:['Skanuję tarczę…',''],
+    confirm:['Czy siatka i żółte numery pasują do tarczy?',B('ok','Pasuje')+B('rot','Obróć numery')+B('rescan','Skanuj ponownie')+B('manual','Ręcznie')],
+    fail:[(msg||'Nie znalazłem tarczy')+'.',B('scan','Spróbuj ponownie')+B('manual','Ręcznie')],
+    moved:['Telefon się przesunął – siatka nie pasuje do tarczy.',B('scan','Kalibruj ponownie')+B('keep','Ignoruj')],
+    manual:['',B('msave','Zapisz')+B('mcancel','Anuluj')]};
+  if(!st){box.hidden=true}else{box.hidden=false;$('#calTxt').textContent=st==='manual'?manualTxt():M[st][0];$('#calRow').innerHTML=M[st][1]}
+  layoutCam()}
+async function scan(){if(!camOn)return;calibrated=false;calMode=false;Hm=Hi=null;setCal('scan');setStatus('Skanuję tarczę…');let r={ok:false};
+  for(let i=0;i<4;i++){await new Promise(z=>setTimeout(z,i?350:80));try{r=autoCal()}catch(e){r={ok:false,why:'Błąd wykrywania'}}if(r.ok)break}
+  if(!r.ok){setCal('fail',r.why);setStatus(r.why||'Nie znalazłem tarczy');speak('Nie widzę tarczy');return}
+  calib=r.pts;updH();zoom=true;$('#viewBtn').textContent='Cały obraz';setCal('confirm');setStatus('Sprawdź siatkę na obrazie')}
+function confirmCal(f,silent){calFit=f;calibrated=true;calMode=false;LS.set('calib',calib);bad=0;chk=0;ref=emptyRef=prev=null;marks=[];waitPull=false;setCal('');
+  const S=compute(),p=S.P[S.cur];setStatus((silent?'Tarcza na miejscu – ':'Skalibrowano – ')+'rzuca '+p.name);
+  if(!S.over){banner(silent?'Tarcza gotowa':'Skalibrowano','Rzuca: '+esc(p.name),1800);speak('Rzuca '+p.name)}}
+function moved(){calibrated=false;bad=0;setCal('moved');banner('Telefon się przesunął','Skalibruj ponownie',3000);speak('Telefon się przesunął. Skalibruj ponownie.');setStatus('Telefon się przesunął – skalibruj ponownie')}
+function rotate(){if(!Hi)return;const a=36*D2R;calib=DST.map(([u,v])=>{const[x,y]=apH(Hi,u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a));return[x/vw,y/vh]});updH();draw()}
+$('#calBox').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='scan'||a==='rescan')scan();
+  else if(a==='ok')confirmCal(fitNow(),false);
+  else if(a==='rot')rotate();
+  else if(a==='manual'){calMode=true;calPts=[];Hm=Hi=null;setCal('manual')}
+  else if(a==='msave'){if(calPts.length<4)return;calMode=false;calib=calPts.map(([x,y])=>[x/vw,y/vh]);updH();confirmCal(fitNow(),false)}
+  else if(a==='mcancel'){calMode=false;calPts=[];Hm=Hi=null;setCal('need')}
+  else if(a==='keep'){calibrated=true;calFit=fitNow();bad=0;setCal('');setStatus('Kalibracja zachowana')}};
+$('#recalBtn').onclick=()=>{if(!camOn){selectTab('cam');return}scan()};
 function evPt(e){const r=ov.getBoundingClientRect();return[(e.clientX-r.left)/r.width*ov.width,(e.clientY-r.top)/r.height*ov.height,ov.width/r.width]}
 ov.addEventListener('pointerdown',e=>{if(!calMode)return;e.preventDefault();const[x,y,s]=evPt(e);
   drag=calPts.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<40*s);if(drag<0&&calPts.length<4){calPts.push([x,y]);drag=calPts.length-1}
   try{ov.setPointerCapture(e.pointerId)}catch(err){}calChanged()});
 ov.addEventListener('pointermove',e=>{if(!calMode||drag<0)return;const[x,y]=evPt(e);calPts[drag]=[x,y];calChanged()});
 ov.addEventListener('pointerup',()=>{drag=-1});
-function calChanged(){if(calPts.length===4)updH(calPts);else{Hm=Hi=null}calHelp();draw()}
-ov.addEventListener('click',e=>{if(calMode||!camOn||!Hm)return;const[x,y]=evPt(e),[u,v]=apH(Hm,x,y),d=scoreAt(u,v);if(prev)ref=prev;waitPull=false;addDart(d,{x,y});setStatus('Wpisano ręcznie: '+lab(d))});
+function calChanged(){if(calPts.length===4)updH(calPts);else{Hm=Hi=null}$('#calTxt').textContent=manualTxt();draw()}
+ov.addEventListener('click',e=>{if(calMode||!camOn||!calibrated||!Hm)return;const[x,y]=evPt(e),[u,v]=apH(Hm,x,y),d=scoreAt(u,v);if(prev)ref=prev;waitPull=false;addDart(d,{x,y});setStatus('Wpisano ręcznie: '+lab(d))});
 $('#bgBtn').onclick=()=>{if(!camOn)return;const g=grab();ref=emptyRef=prev=g;marks=[];waitPull=false;setStatus('Tło zapisane – tarcza pusta, rzucaj!');renderPlay()};
-$('#rotBtn').onclick=()=>{if(!camOn||!Hi||calMode)return;const a=36*D2R;calib=DST.map(([u,v])=>{const[x,y]=apH(Hi,u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a));return[x/vw,y/vh]});LS.set('calib',calib);updH();ref=emptyRef=prev=null;marks=[];draw();setStatus('Numery obrócone – sprawdź, czy 20 jest na swoim polu')};
-$('#autoBtn').onclick=()=>{if(camOn&&!calMode)tryAuto(false)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&camOn&&!wake)navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})});
 
 /* ---------- automatic board detection ---------- */
+function classify(W){const Hh=Math.round(W*vh/vw);cc.width=W;cc.height=Hh;cctx.drawImage(video,0,0,W,Hh);const D=cctx.getImageData(0,0,W,Hh).data,n=W*Hh,cls=new Int8Array(n);
+  let mr=0,mg=0,mb=0;for(let i=0;i<n;i+=3){mr+=D[4*i];mg+=D[4*i+1];mb+=D[4*i+2]}
+  const m=(mr+mg+mb)/3,kr=m/Math.max(1,mr),kg=m/Math.max(1,mg),kb=m/Math.max(1,mb);
+  for(let i=0;i<n;i++){const r=D[4*i]*kr,g=D[4*i+1]*kg,b=D[4*i+2]*kb;if(Math.max(r,g,b)<35)continue;
+    if(r-g>40&&r-b>30)cls[i]=1;else if(g-r>12&&g-b>-5)cls[i]=-1}
+  return{cls,W,Hh}}
+function fitNow(){if(!Hi)return 0;const{cls,W,Hh}=classify(Math.min(480,vw)),k=W/vw;let s=0,tot=0;
+  for(let a=0;a<360;a++){const t=a*D2R,pat=Math.floor(((a+9)%360)/18)%2?-1:1;
+    for(const r of[166,103]){const[x,y]=apH(Hi,r*Math.sin(t),-r*Math.cos(t)),X=Math.round(x*k),Y=Math.round(y*k);if(X<1||Y<1||X>=W-1||Y>=Hh-1)continue;
+      let v=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)v+=cls[(Y+dy)*W+X+dx];if(v){s+=Math.sign(v)*pat;tot++}}}
+  return tot<30?0:s/tot}
 const mm3=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
 function inv3(m){const[a,b,c]=m[0],[d,e,f]=m[1],[g,h,i]=m[2],A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;
   return[[A,-(b*i-c*h),b*f-c*e],[B,a*i-c*g,-(a*f-c*d)],[C,-(a*h-b*g),a*e-b*d]].map(r=>r.map(v=>v/det))}
@@ -476,12 +526,9 @@ function ellipse(c){const[a,b,cc,d,e]=c,det=4*a*cc-b*b;if(det<=0)return null;con
   if(F>=0)return null;const p=a/-F,q=b/2/-F,r=cc/-F;if(p<=0)return null;const s=Math.sqrt(p*r-q*q),t=Math.sqrt(p+r+2*s);
   const tr=p+r,dd=Math.sqrt(Math.max(0,tr*tr/4-(p*r-q*q)));return{x0,y0,A:[[(p+s)/t,q/t],[q/t,(r+s)/t]],ax:[1/Math.sqrt(tr/2+dd),1/Math.sqrt(Math.max(1e-12,tr/2-dd))]}}
 function autoCal(){
-  const W=480,Hh=Math.round(480*vh/vw),cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const cx2=cv.getContext('2d',{willReadFrequently:true});
-  cx2.drawImage(video,0,0,W,Hh);const D=cx2.getImageData(0,0,W,Hh).data,n=W*Hh,cls=new Int8Array(n);
-  for(let i=0;i<n;i++){const r=D[4*i],g=D[4*i+1],b=D[4*i+2];if(Math.max(r,g,b)<50)continue;
-    if(r-g>45&&r>b*1.35)cls[i]=1;else if(g-r>28&&g>b*.85&&g>55)cls[i]=-1}
+  const{cls,W,Hh}=classify(Math.min(640,vw)),n=W*Hh;
   // largest coloured cluster (dilated so segments join into rings)
-  const dil=new Uint8Array(n),R2=3;for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(cls[y*W+x])for(let dy=-R2;dy<=R2;dy++)for(let dx=-R2;dx<=R2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<Hh)dil[Y*W+X]=1}
+  const dil=new Uint8Array(n),R2=Math.max(3,Math.round(W*.012));for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(cls[y*W+x])for(let dy=-R2;dy<=R2;dy++)for(let dx=-R2;dx<=R2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<Hh)dil[Y*W+X]=1}
   const lab2=new Int32Array(n),q=new Int32Array(n);let best=0,bestN=0,id=0;
   for(let s0=0;s0<n;s0++){if(!dil[s0]||lab2[s0])continue;id++;let h=0,t=0,cnt=0;q[t++]=s0;lab2[s0]=id;
     while(h<t){const i=q[h++];if(cls[i])cnt++;const x=i%W,y=(i/W)|0;
@@ -512,19 +559,15 @@ function autoCal(){
   const T=[[1,0,-e2.x0],[0,1,-e2.y0],[0,0,1]],Af=[[170*e2.A[0][0],170*e2.A[0][1],0],[170*e2.A[1][0],170*e2.A[1][1],0],[0,0,1]];
   const M=mm3(Af,mm3(T,mm3(H1,N))),Mi=inv3(M);
   // orientation: match red/green pattern of the double and triple rings
-  const smp=[];for(let k=0;k<360;k++){const t=k*D2R;let v=0;for(const r of[166,103]){const[x,y]=ap3(Mi,r*Math.sin(t),-r*Math.cos(t));const X=Math.round(x),Y=Math.round(y);
+  const smp=[];for(let k=0;k<360;k++){const t=k*D2R;let v=0;for(const r of[164,166.5,169,101,103,105]){const[x,y]=ap3(Mi,r*Math.sin(t),-r*Math.cos(t));const X=Math.round(x),Y=Math.round(y);
       if(X<1||Y<1||X>=W-1||Y>=Hh-1)continue;let s=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)s+=cls[(Y+dy)*W+X+dx];v+=Math.sign(s)}smp.push(v)}
   let bestF=0,bestS=-1e9;const tot=smp.reduce((s,v)=>s+Math.abs(v),0);
   for(let f=0;f<36;f+=.5){let s=0;for(let k=0;k<360;k++){const idx=Math.floor((((k-f+9)%360)+360)%360/18);s+=smp[k]*(idx%2?-1:1)}if(s>bestS){bestS=s;bestF=f}}
-  if(tot<100||bestS/tot<.55)return{ok:false,why:'Nie rozpoznaję układu pól – popraw oświetlenie'};
+  if(tot<150||bestS/tot<.45)return{ok:false,why:'Nie rozpoznaję układu pól – popraw oświetlenie'};
   const[bxi,byi]=ap3(Mi,0,0);let al=bestF,up=1e9;
   for(let k=0;k<10;k++){const f=bestF+36*k,[x,y]=ap3(Mi,140*Math.sin(f*D2R),-140*Math.cos(f*D2R)),dy=(y-byi)/Math.hypot(x-bxi,y-byi);if(dy<up){up=dy;al=f}}
   const ca=Math.cos(al*D2R),sa=Math.sin(al*D2R),Mf=mm3([[ca,sa,0],[-sa,ca,0],[0,0,1]],M),Mfi=inv3(Mf);
   return{ok:true,pts:DST.map(([u,v])=>{const[x,y]=ap3(Mfi,u,v);return[x/W,y/Hh]}),q:bestS/tot}}
-function tryAuto(quiet){if(!camOn||!video.videoWidth)return;let r;try{r=autoCal()}catch(e){r={ok:false,why:'Błąd wykrywania'}}
-  if(r.ok){calib=r.pts;LS.set('calib',calib);autoOK=true;updH();ref=emptyRef=prev=null;marks=[];draw();
-    const S=compute(),p=S.P[S.cur];setStatus('Tarcza wykryta – rzuca '+p.name+'. Sprawdź, czy żółte numery zgadzają się z tarczą.');if(!S.over){banner('Tarcza wykryta','Rzuca: '+esc(p.name),1800);speak('Rzuca '+p.name)}return true}
-  if(!Hm&&calib){updH();}setStatus((r.why||'Nie znalazłem tarczy')+(Hm?' – używam poprzedniej kalibracji':' – próbuję dalej…'));if(Hm&&!quiet)autoOK=true;return false}
 
 renderHome();
 }
