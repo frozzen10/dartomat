@@ -77,6 +77,11 @@ table.ct{width:100%;border-collapse:collapse;margin-top:10px;background:var(--ca
 .keys .w2{grid-column:span 2}
 .camwrap{position:relative;background:#000;border-radius:14px;overflow:hidden;height:min(30vh,280px);transition:height .25s}
 .camwrap.tall{height:min(62vh,640px)}
+.camwrap.throw{height:max(300px,calc(100vh - 430px));height:max(300px,calc(100dvh - 430px))}
+body.cam .now{padding:8px 14px 10px;margin-top:8px}body.cam .big{font-size:clamp(50px,15vw,76px)}body.cam .slot{height:40px}body.cam .sb{margin-top:6px}body.cam .pc{padding:4px 10px}body.cam .pc .num{font-size:22px}body.cam .tabs{margin-top:8px}body.cam .tab{min-height:38px}
+.pull{position:absolute;inset:0;background:#111614eb;color:#fff;display:grid;place-content:center;justify-items:center;text-align:center;gap:4px;padding:16px;z-index:2}
+.pull[hidden]{display:none}.pull b{font:700 clamp(38px,11vw,58px)/1.05 "Barlow Condensed",sans-serif}.pull span{font-size:19px;color:#c9d6cf}.pull span em{font-style:normal;color:#fff;font-weight:700}
+.pull button{margin-top:14px;min-height:56px;padding:0 28px;font-size:19px;background:var(--red);border-color:var(--red);color:#fff}
 .stage{position:absolute;left:0;top:0;width:100%;height:100%}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .camwrap.cal canvas{touch-action:none}
@@ -138,6 +143,7 @@ table.res{width:100%;border-collapse:collapse;margin:8px 0}.res td,.res th{paddi
   </div>
   <div class="panel" id="cam" hidden>
     <div class="camwrap" id="camwrap"><div class="stage" id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas></div><div class="cammsg" id="camMsg">Kamera wyłączona</div>
+      <div class="pull" id="pull" hidden></div>
       <div class="calbox" id="calBox" hidden><p id="calTxt"></p><div class="row" id="calRow"></div></div></div>
     <div class="status" id="camStatus" aria-live="polite"></div>
     <div class="row"><button id="camBtn" type="button">Włącz kamerę</button><button id="recalBtn" type="button">Kalibruj</button><button id="viewBtn" type="button">Cały obraz</button><button id="bgBtn" type="button">Zeruj tło</button></div>
@@ -291,22 +297,28 @@ function hideBanner(){clearTimeout(bTimer);$('#banner').hidden=true}
 function speak(t){if(!cfg.voice||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';u.rate=1.05;if(!t)u.volume=0;speechSynthesis.speak(u)}catch(e){}}
 const sayDart=d=>!d.m?'pudło':d.s===25?(d.m===2?'bull':'dwadzieścia pięć'):(['','','podwójna ','potrójna '][d.m]+d.s);
 function turnEnded(S){const l=S.last;if(!l)return;const lp=S.P[l.p],nx=S.P[S.cur],pts=l.darts.reduce((a,d)=>a+val(d),0);
-  banner(esc(lp.name)+': '+(l.bust?'FURA':pts+' pkt'),'Następny: <b style="display:inline;font-size:inherit;color:#fff">'+esc(nx.name)+'</b>'+(camOn?'<br>Wyjmij lotki z tarczy':''),camOn?0:2200);
+  const head=esc(lp.name)+': '+(l.bust?'FURA':pts+' pkt');
+  if(camOn&&calibrated){$('#pull').innerHTML=`<b>${head}</b><span>Następny: <em>${esc(nx.name)}</em></span><span>Wyjmij lotki z tarczy</span><button type="button" id="pulledBtn">Lotki wyjęte</button>`;camMode()}
+  else banner(head,'Następny: <b style="display:inline;font-size:inherit;color:#fff">'+esc(nx.name)+'</b>',2200);
   speak(lp.name+', '+(l.bust?'fura':pts)+'. Następny: '+nx.name)}
-function boardClear(){const S=compute();if(S.over)return;const p=S.P[S.cur];banner(esc(p.name),'Rzucaj!',1600);setStatus('Tarcza pusta – rzuca '+p.name)}
-function goHome(){stopCam();hideBanner();$('#play').hidden=true;$('#actions').hidden=true;$('#home').hidden=false;closeSheet();renderHome()}
+function boardClear(){camMode();const S=compute();if(S.over)return;const p=S.P[S.cur];setStatus('Tarcza pusta – rzuca '+p.name);if(camOn&&calibrated)speak('Rzuca '+p.name);else banner(esc(p.name),'Rzucaj!',1600)}
+function piecesOut(){waitPull=false;marks=[];if(prev){ref=prev;if(!emptyRef)emptyRef=prev}boardClear();renderPlay()}
+function camMode(){const w=$('#camwrap'),th=camOn&&calibrated&&!calState;w.classList.toggle('tall',!!calState);w.classList.toggle('throw',th);
+  $('#pull').hidden=!(th&&waitPull&&!compute().over);document.body.classList.toggle('cam',tab==='cam'&&!$('#play').hidden);setTimeout(layoutCam,300)}
+$('#pull').onclick=e=>{if(e.target.closest('#pulledBtn'))piecesOut()};
+function goHome(){stopCam();hideBanner();document.body.classList.remove('cam');$('#play').hidden=true;$('#actions').hidden=true;$('#home').hidden=false;closeSheet();renderHome()}
 $('#menuBtn').onclick=goHome;
 
 function addDart(d,pt){const S0=compute();if(S0.over)return;
   G.log.push({s:d.s,m:d.m});saveG();if(pt)marks.push({x:pt.x,y:pt.y,l:lab(d)});
-  const S=compute();if(pt)speak(sayDart(d));
+  const S=compute();if(pt)speak(sayDart(d));setTimeout(camMode,0);
   if(!S.turn.length&&!S.over){if(camOn){waitPull=true;setStatus('Tura zakończona – wyjmij lotki z tarczy')}turnEnded(S)}
   if(S.over){hideBanner();speak('Wygrywa '+S.over.w.map(i=>S.P[i].name).join(' i '))}
   try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
   $('#now').classList.remove('flash');void $('#now').offsetWidth;$('#now').classList.add('flash');
   renderPlay(S)}
-$('#undoBtn').onclick=()=>{if(!G.log.length)return;G.log.pop();saveG();marks.pop();waitPull=false;hideBanner();closeSheet();if(camOn&&prev)ref=prev;renderPlay()};
-$('#nextBtn').onclick=()=>{if(waitPull){waitPull=false;marks=[];if(prev){ref=prev;emptyRef=prev}boardClear();renderPlay();return}
+$('#undoBtn').onclick=()=>{if(!G.log.length)return;G.log.pop();saveG();marks.pop();waitPull=false;hideBanner();closeSheet();if(camOn&&prev)ref=prev;renderPlay();camMode()};
+$('#nextBtn').onclick=()=>{if(waitPull){piecesOut();return}
   const S0=compute();if(S0.over)return;const k=3-S0.turn.length;for(let i=0;i<k;i++)G.log.push({s:0,m:0});saveG();
   if(camOn){waitPull=true;setStatus('Wyjmij lotki z tarczy')}const S=compute();turnEnded(S);renderPlay(S)};
 
@@ -318,7 +330,7 @@ $('#keys').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   let d;if(b.dataset.miss)d={s:0,m:0};else if(b.dataset.bull)d={s:25,m:2};else d={s:+b.dataset.s,m:mult};
   addDart(d);mult=1;setMult()};
 function selectTab(t){tab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));$('#kb').hidden=t!=='kb';$('#cam').hidden=t!=='cam';
-  if(t==='cam'&&!camOn)startCam()}
+  document.body.classList.toggle('cam',t==='cam');if(t==='cam'&&!camOn)startCam();if(t==='cam')camMode()}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)selectTab(b.dataset.tab)};
 
 /* ---------- sheet: rules & results ---------- */
@@ -380,14 +392,14 @@ async function startCam(){
   clearInterval(timer);timer=setInterval(tick,120);setStatus('Sprawdzam tarczę…');setTimeout(checkSaved,900);
   try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function checkSaved(){if(!camOn)return;if(calib){updH();const f=Hi?fitNow():0;if(f>.5){confirmCal(f,true);return}}Hm=Hi=null;setCal('need');setStatus('Potrzebna kalibracja')}
-function stopCam(){clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;camOn=false;waitPull=false;calibrated=false;calMode=false;setCal('');
+function stopCam(){$('#pull').hidden=true;$('#camwrap').classList.remove('throw','tall');clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;camOn=false;waitPull=false;calibrated=false;calMode=false;setCal('');
   $('#camMsg').hidden=false;$('#camMsg').textContent='Kamera wyłączona';$('#camBtn').textContent='Włącz kamerę';octx.clearRect(0,0,ov.width,ov.height);
   try{wake&&wake.release()}catch(e){}wake=null}
 $('#camBtn').onclick=()=>camOn?stopCam():startCam();
 
 function layoutCam(){const wr=$('#camwrap'),W=wr.clientWidth,H=wr.clientHeight;if(!W||!H||!vw)return;let sc,cx,cy;
   if(Hi&&zoom&&((calibrated&&!calState)||calState==='confirm')){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-    for(let k=0;k<36;k++){const t=k*10*D2R,[x,y]=apH(Hi,215*Math.sin(t),-215*Math.cos(t));x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+    for(let k=0;k<36;k++){const t=k*10*D2R,[x,y]=apH(Hi,226*Math.sin(t),-226*Math.cos(t));x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
     sc=Math.min(W/(x1-x0),H/(y1-y0));cx=(x0+x1)/2;cy=(y0+y1)/2}
   else{sc=Math.min(W/vw,H/vh);cx=vw/2;cy=vh/2}
   scale=sc;const st=$('#stage').style;st.width=vw*sc+'px';st.height=vh*sc+'px';st.left=(W/2-cx*sc)+'px';st.top=(H/2-cy*sc)+'px';draw()}
@@ -462,7 +474,7 @@ function draw(){const W=ov.width,H=ov.height,lw=Math.max(1,1.6/scale);octx.clear
 const CALTXT=['środek pola 20','środek pola 6','środek pola 3','środek pola 11'];
 const manualTxt=()=>calPts.length<4?`Dotknij zewnętrznej krawędzi pierścienia podwójnego: ${CALTXT[calPts.length]} (punkt ${calPts.length+1} z 4).`:'Przeciągnij punkty, aż siatka pokryje tarczę, i naciśnij Zapisz.';
 function setCal(st,msg){calState=st;const box=$('#calBox'),B=(a,l)=>`<button type="button" data-act="${a}">${l}</button>`;
-  $('#camwrap').classList.toggle('tall',!!st);$('#camwrap').classList.toggle('cal',st==='manual');
+  $('#camwrap').classList.toggle('cal',st==='manual');
   const M={need:['Ustaw telefon tak, żeby cała tarcza była w kadrze, i naciśnij Kalibruj.',B('scan','Kalibruj')],
     scan:['Skanuję tarczę…',''],
     confirm:['Czy siatka i żółte numery pasują do tarczy?',B('ok','Pasuje')+B('rot','Obróć numery')+B('rescan','Skanuj ponownie')+B('manual','Ręcznie')],
@@ -470,15 +482,15 @@ function setCal(st,msg){calState=st;const box=$('#calBox'),B=(a,l)=>`<button typ
     moved:['Telefon się przesunął – siatka nie pasuje do tarczy.',B('scan','Kalibruj ponownie')+B('keep','Ignoruj')],
     manual:['',B('msave','Zapisz')+B('mcancel','Anuluj')]};
   if(!st){box.hidden=true}else{box.hidden=false;$('#calTxt').textContent=st==='manual'?manualTxt():M[st][0];$('#calRow').innerHTML=M[st][1]}
-  layoutCam()}
+  camMode();layoutCam()}
 async function scan(){if(!camOn)return;calibrated=false;calMode=false;Hm=Hi=null;setCal('scan');setStatus('Skanuję tarczę…');let r={ok:false};
   for(let i=0;i<4;i++){await new Promise(z=>setTimeout(z,i?350:80));try{r=autoCal()}catch(e){r={ok:false,why:'Błąd wykrywania'}}if(r.ok)break}
   if(!r.ok){setCal('fail',r.why);setStatus(r.why||'Nie znalazłem tarczy');speak('Nie widzę tarczy');return}
   calib=r.pts;updH();zoom=true;$('#viewBtn').textContent='Cały obraz';setCal('confirm');setStatus('Sprawdź siatkę na obrazie')}
 function confirmCal(f,silent){calFit=f;calibrated=true;calMode=false;LS.set('calib',calib);bad=0;chk=0;ref=emptyRef=prev=null;marks=[];waitPull=false;setCal('');
   const S=compute(),p=S.P[S.cur];setStatus((silent?'Tarcza na miejscu – ':'Skalibrowano – ')+'rzuca '+p.name);
-  if(!S.over){banner(silent?'Tarcza gotowa':'Skalibrowano','Rzuca: '+esc(p.name),1800);speak('Rzuca '+p.name)}}
-function moved(){calibrated=false;bad=0;setCal('moved');banner('Telefon się przesunął','Skalibruj ponownie',3000);speak('Telefon się przesunął. Skalibruj ponownie.');setStatus('Telefon się przesunął – skalibruj ponownie')}
+  camMode();window.scrollTo(0,0);if(!S.over)speak('Rzuca '+p.name)}
+function moved(){calibrated=false;bad=0;setCal('moved');speak('Telefon się przesunął. Skalibruj ponownie.');setStatus('Telefon się przesunął – skalibruj ponownie')}
 function rotate(){if(!Hi)return;const a=36*D2R;calib=DST.map(([u,v])=>{const[x,y]=apH(Hi,u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a));return[x/vw,y/vh]});updH();draw()}
 $('#calBox').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='scan'||a==='rescan')scan();
