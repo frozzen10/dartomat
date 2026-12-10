@@ -358,6 +358,7 @@ const pc=document.createElement('canvas'),pctx=pc.getContext('2d',{willReadFrequ
 const cc=document.createElement('canvas'),cctx=cc.getContext('2d',{willReadFrequently:true});
 let stream=null,camOn=false,timer=null,vw=640,vh=480,pw=320,ph=240,Hm=null,Hi=null,mask=null,maskN=0,wide=null;
 let prev=null,ref=null,emptyRef=null,stable=0,analyzed=true,waitPull=false,marks=[],calMode=false,calPts=[],drag=-1,wake=null;
+let rx=0,ry=0,rw=640,rh=480,cam=null,comps=[];
 let calib=LS.get('calib',null),calibrated=false,calFit=0,calState='',zoom=true,chk=0,bad=0,scale=1;
 const DST=[[0,-170],[170,0],[0,170],[-170,0]];
 const setStatus=t=>{$('#camStatus').textContent=t};
@@ -371,12 +372,26 @@ function solve(A,b){const n=b.length;A=A.map((r,i)=>[...r,b[i]]);
 function homog(s,d){const A=[],b=[];for(let i=0;i<4;i++){const[x,y]=s[i],[u,v]=d[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}const h=solve(A,b);return h&&[...h,1]}
 function apH(h,x,y){const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w,w]}
 
-function updH(pts){Hm=Hi=null;mask=null;wide=null;maskN=0;
-  pts=pts||(calib&&calib.map(([x,y])=>[x*vw,y*vh]));if(!pts||pts.length<4)return;
-  Hm=homog(pts,DST);Hi=homog(DST,pts);if(!Hm||!Hi){Hm=Hi=null;return}
-  const wc=Hi?apH(Hm,...apH(Hi,0,0).slice(0,2))[2]:1;
-  mask=new Uint8Array(pw*ph);wide=new Uint8Array(pw*ph);const sx=vw/pw,sy=vh/ph;
-  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const[u,v,w]=apH(Hm,(x+.5)*sx,(y+.5)*sy),r=Math.hypot(u,v);if(w*wc>0&&r<480){wide[y*pw+x]=1;if(r<230){mask[y*pw+x]=1;maskN++}}}}
+function setROI(){rx=0;ry=0;rw=vw;rh=vh;
+  if(Hi){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let k=0;k<36;k++){const t=k*10*D2R,[x,y]=apH(Hi,340*Math.sin(t),-340*Math.cos(t));x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+    rx=Math.max(0,Math.floor(x0));ry=Math.max(0,Math.floor(y0));rw=Math.max(16,Math.min(vw,Math.ceil(x1))-rx);rh=Math.max(16,Math.min(vh,Math.ceil(y1))-ry)}
+  pw=Math.max(120,Math.round(Math.min(440,rw)));ph=Math.max(60,Math.round(pw*rh/rw));if(ph>800){ph=800;pw=Math.max(60,Math.round(800*rw/rh))}pc.width=pw;pc.height=ph;prev=ref=emptyRef=null}
+const p2v=(x,y)=>[rx+(x+.5)*rw/pw,ry+(y+.5)*rh/ph];
+function camFit(){cam=null;if(!Hi)return;const h=Hi,cx=vw/2,cy=vh/2,col=j=>[h[j]-cx*h[6+j],h[3+j]-cy*h[6+j],h[6+j]],u1=col(0),u2=col(1),u3=col(2);
+  const M=Math.max(vw,vh);let fs=[];const a=-(u1[0]*u2[0]+u1[1]*u2[1])/(u1[2]*u2[2]),b=((u1[0]**2+u1[1]**2)-(u2[0]**2+u2[1]**2))/(u2[2]**2-u1[2]**2);
+  for(const v of[a,b])if(isFinite(v)&&v>0){const f=Math.sqrt(v);if(f>.45*M&&f<2.5*M)fs.push(f)}
+  const f=fs.length?fs.reduce((x,y)=>x+y)/fs.length:.85*M,k=v=>[v[0]/f,v[1]/f,v[2]];let r1=k(u1),r2=k(u2),t=k(u3);
+  let lam=2/(Math.hypot(...r1)+Math.hypot(...r2));if(t[2]*lam<0)lam=-lam;r1=r1.map(v=>v*lam);r2=r2.map(v=>v*lam);t=t.map(v=>v*lam);
+  let n=[r1[1]*r2[2]-r1[2]*r2[1],r1[2]*r2[0]-r1[0]*r2[2],r1[0]*r2[1]-r1[1]*r2[0]];const nn=Math.hypot(...n);n=n.map(v=>v/nn);if(n[2]>0)n=n.map(v=>-v);
+  cam={f,cx,cy,r1,r2,n,t}}
+function proj3(X,Y,Z){const c=cam,P=[0,1,2].map(i=>X*c.r1[i]+Y*c.r2[i]+Z*c.n[i]+c.t[i]);return[c.f*P[0]/P[2]+c.cx,c.f*P[1]/P[2]+c.cy]}
+function updH(pts){Hm=Hi=null;mask=null;wide=null;maskN=0;cam=null;
+  pts=pts||(calib&&calib.map(([x,y])=>[x*vw,y*vh]));if(!pts||pts.length<4){setROI();return}
+  Hm=homog(pts,DST);Hi=homog(DST,pts);if(!Hm||!Hi){Hm=Hi=null;setROI();return}
+  setROI();camFit();
+  const wc=apH(Hm,...apH(Hi,0,0).slice(0,2))[2];
+  mask=new Uint8Array(pw*ph);wide=new Uint8Array(pw*ph);
+  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const[vx,vy]=p2v(x,y),[u,v,w]=apH(Hm,vx,vy),r=Math.hypot(u,v);if(w*wc>0&&r<480){wide[y*pw+x]=1;if(r<230){mask[y*pw+x]=1;maskN++}}}}
 
 
 async function startCam(){
@@ -387,7 +402,7 @@ async function startCam(){
   video.srcObject=stream;try{await video.play()}catch(e){}
   if(!video.videoWidth)await new Promise(r=>{video.onloadedmetadata=r;setTimeout(r,3000)});
   vw=video.videoWidth||640;vh=video.videoHeight||480;ov.width=vw;ov.height=vh;
-  pw=320;ph=Math.round(320*vh/vw);pc.width=pw;pc.height=ph;
+  Hi=null;setROI();
   camOn=true;calibrated=false;Hm=Hi=null;prev=ref=emptyRef=null;$('#camMsg').hidden=true;$('#camBtn').textContent='Wyłącz kamerę';layoutCam();
   clearInterval(timer);timer=setInterval(tick,120);setStatus('Sprawdzam tarczę…');setTimeout(checkSaved,900);
   try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -407,7 +422,7 @@ window.addEventListener('resize',()=>{if(camOn)layoutCam()});
 $('#camwrap').addEventListener('transitionend',()=>{if(camOn)layoutCam()});
 $('#viewBtn').onclick=()=>{zoom=!zoom;$('#viewBtn').textContent=zoom?'Cały obraz':'Przybliż tarczę';layoutCam()};
 
-function grab(){pctx.drawImage(video,0,0,pw,ph);const D=pctx.getImageData(0,0,pw,ph).data,n=pw*ph,g=new Float32Array(n*3),t=new Float32Array(n*3);
+function grab(){pctx.drawImage(video,rx,ry,rw,rh,0,0,pw,ph);const D=pctx.getImageData(0,0,pw,ph).data,n=pw*ph,g=new Float32Array(n*3),t=new Float32Array(n*3);
   for(let i=0;i<n;i++){g[3*i]=D[4*i];g[3*i+1]=D[4*i+1];g[3*i+2]=D[4*i+2]}
   for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const i=y*pw+x,a=x?i-1:i,b=x<pw-1?i+1:i;for(let c=0;c<3;c++)t[3*i+c]=(g[3*a+c]+2*g[3*i+c]+g[3*b+c])/4}
   for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const i=y*pw+x,a=y?i-pw:i,b=y<ph-1?i+pw:i;for(let c=0;c<3;c++)g[3*i+c]=(t[3*a+c]+2*t[3*i+c]+t[3*b+c])/4}
@@ -431,20 +446,21 @@ function analyze(g,forced){if(calMode||!calibrated||!Hm){ref=g;return}
   for(let i=0;i<n;i++)if(wide[i]&&df(g,ref,i)>T){bin[i]=1;if(mask[i])cnt++}
   if(cnt<minA()){if(forced)setStatus('Nie widzę nowej lotki');else setStatus('Czekam na rzut…');return}
   if(cnt>maskN*.12){ref=g;setStatus('Duża zmiana obrazu – tło odświeżone. Jeśli lotka była rzucona, wpisz ją ręcznie.');return}
-  const c=largest(bin);if(!c||c.length<minA()){setStatus('Czekam na rzut…');return}
+  let c=largest(bin);if(!c||c.length<minA()){setStatus('Czekam na rzut…');return}
+  if(cam&&comps.length>1)c=mergeDart(c);
   let dr=0,de=0;for(const i of c){dr+=df(g,ref,i);de+=df(g,emptyRef,i)}
   if(de<dr*.5){ref=g;setStatus('Lotka wyjęta – pominięto');return}
-  const [tx,ty]=tipOf(c),x=(tx+.5)*vw/pw,y=(ty+.5)*vh/ph,[u,v]=apH(Hm,x,y),d=scoreAt(u,v);
+  const [x,y]=tipOf(c),[u,v]=apH(Hm,x,y),d=scoreAt(u,v);
   ref=g;addDart(d,{x,y});setStatus('Odczyt: '+lab(d)+(d.m?' ('+val(d)+')':''))}
 function largest(bin){const n=bin.length,dil=new Uint8Array(n);
   for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){if(!bin[y*pw+x])continue;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<pw&&Y<ph)dil[Y*pw+X]=1}}
-  const seen=new Uint8Array(n),q=new Int32Array(n);let best=null;
+  const seen=new Uint8Array(n),q=new Int32Array(n);let best=null;const all=[];
   for(let s=0;s<n;s++){if(!bin[s]||seen[s])continue;let h=0,t=0;q[t++]=s;seen[s]=1;const own=[];
     while(h<t){const i=q[h++],x=i%pw,y=(i/pw)|0;if(bin[i])own.push(i);
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=pw||Y>=ph)continue;const j=Y*pw+X;if(dil[j]&&!seen[j]){seen[j]=1;q[t++]=j}}}
-    if(!best||own.length>best.length)best=own}
-  return best}
-function tipOf(c){const n=c.length;let mx=0,my=0;for(const i of c){mx+=i%pw;my+=(i/pw)|0}mx/=n;my/=n;
+    if(own.length>2)all.push(own);if(!best||own.length>best.length)best=own}
+  all.sort((a,b)=>b.length-a.length);comps=all;return best}
+function tipPCA(c){const n=c.length;let mx=0,my=0;for(const i of c){mx+=i%pw;my+=(i/pw)|0}mx/=n;my/=n;
   let sxx=0,syy=0,sxy=0;for(const i of c){const x=i%pw-mx,y=((i/pw)|0)-my;sxx+=x*x;syy+=y*y;sxy+=x*y}
   const a=.5*Math.atan2(2*sxy,sxx-syy),ux=Math.cos(a),uy=Math.sin(a);
   const tr=(sxx+syy)/n,det=(sxx*syy-sxy*sxy)/(n*n),disc=Math.sqrt(Math.max(0,tr*tr/4-det)),l1=tr/2+disc,l2=Math.max(1e-6,tr/2-disc);
@@ -457,6 +473,27 @@ function tipOf(c){const n=c.length;let mx=0,my=0;for(const i of c){mx+=i%pw;my+=
   const te=atLo?lo:hi,se=k?sp/k:0;
   return[mx+ux*te-uy*se,my+uy*te+ux*se]}
 
+function cen(c){let a=0,b=0;for(const i of c){const[x,y]=p2v(i%pw,(i/pw)|0);a+=x;b+=y}return[a/c.length,b/c.length]}
+function mergeDart(c){const[mx,my]=cen(c),[bx,by]=apH(Hm,mx,my),[x0,y0]=proj3(bx,by,0),[x1,y1]=proj3(bx,by,140),Dx=x1-x0,Dy=y1-y0,Dl=Math.hypot(Dx,Dy);if(Dl<4)return c;
+  const ux=Dx/Dl,uy=Dy/Dl,out=[...c];
+  for(const o of comps){if(o===c)continue;const[cx2,cy2]=cen(o),dx=cx2-mx,dy=cy2-my,al=dx*ux+dy*uy,pe=Math.abs(-dx*uy+dy*ux);
+    if(Math.abs(al)<1.3*Dl&&pe<Math.max(.22*Dl,6*rw/pw))out.push(...o)}
+  return out}
+function tipOf(c){const n=c.length,sx=rw/pw,sy=rh/ph;
+  if(!cam){const[a,b]=tipPCA(c);return p2v(a,b)}
+  // pixels in video coords
+  const X=new Float32Array(n),Y=new Float32Array(n);let mx=0,my=0;for(let k=0;k<n;k++){const[a,b]=p2v(c[k]%pw,(c[k]/pw)|0);X[k]=a;Y[k]=b;mx+=a;my+=b}mx/=n;my/=n;
+  let [bx,by]=apH(Hm,mx,my),tip=[mx,my];
+  for(let it=0;it<3;it++){
+    const[x0,y0]=proj3(bx,by,0),[x1,y1]=proj3(bx,by,140),Dx=x1-x0,Dy=y1-y0,Dl=Math.hypot(Dx,Dy);
+    if(Dl<3*Math.max(sx,sy)){const[a,b]=tipPCA(c);return p2v(a,b)}
+    const ux=Dx/Dl,uy=Dy/Dl;let lo=1e9,hi=-1e9;const T=new Float32Array(n);
+    for(let k=0;k<n;k++){T[k]=(X[k]-mx)*ux+(Y[k]-my)*uy;if(T[k]<lo)lo=T[k];if(T[k]>hi)hi=T[k]}
+    const L=hi-lo,band=Math.max(.05*L,1.5*Math.max(sx,sy)),avg=(sel)=>{let ax=0,ay=0,m=0;for(let k=0;k<n;k++)if(sel(T[k])){ax+=X[k];ay+=Y[k];m++}return m?[ax/m,ay/m]:[mx,my]};
+    if(L>=.55*Dl){const b=avg(t=>t<=lo+band),e=lo-(b[0]-mx)*ux-(b[1]-my)*uy;tip=[b[0]+ux*e,b[1]+uy*e]}
+    else{const fr=avg(t=>t>=hi-band),e=hi-((fr[0]-mx)*ux+(fr[1]-my)*uy);tip=[fr[0]+ux*e-Dx,fr[1]+uy*e-Dy]}
+    [bx,by]=apH(Hm,tip[0],tip[1])}
+  return tip}
 
 function draw(){const W=ov.width,H=ov.height,lw=Math.max(1,1.6/scale);octx.clearRect(0,0,W,H);
   const vis=calMode||calState==='confirm';
