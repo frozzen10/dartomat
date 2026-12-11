@@ -310,7 +310,7 @@ function goHome(){stopCam();hideBanner();document.body.classList.remove('cam');$
 $('#menuBtn').onclick=goHome;
 
 function addDart(d,pt){const S0=compute();if(S0.over)return;
-  G.log.push({s:d.s,m:d.m});saveG();if(pt)marks.push({x:pt.x,y:pt.y,l:lab(d)});
+  G.log.push({s:d.s,m:d.m});saveG();if(pt)marks.push({x:pt.x,y:pt.y,l:lab(d),pix:pt.pix,rgb:pt.rgb});
   const S=compute();if(pt)speak(sayDart(d));setTimeout(camMode,0);
   if(!S.turn.length&&!S.over){if(camOn){waitPull=true;setStatus('Tura zakończona – wyjmij lotki z tarczy')}turnEnded(S)}
   if(S.over){hideBanner();speak('Wygrywa '+S.over.w.map(i=>S.P[i].name).join(' i '))}
@@ -433,16 +433,14 @@ function rgbOf(ctx,W,H,blur){ctx.drawImage(video,rx,ry,rw,rh,0,0,W,H);const D=ct
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=y?i-W:i,b=y<H-1?i+W:i;for(let c=0;c<3;c++)g[3*i+c]=(t[3*a+c]+2*t[3*i+c]+t[3*b+c])/4}}
   return g}
 const grab=()=>rgbOf(pctx,pw,ph,true),grabL=()=>rgbOf(lctx,lw,lh,false);
-// per-channel exposure / white-balance compensation: robust line ref≈a·frame+b fitted from medians of the darker and brighter half of the board
-function gains(g,r,mk,n){const step=Math.max(1,Math.floor(n/8000)),out=[];
-  const medH=h=>{let t=0;for(const v of h)t+=v;let a=0;for(let q=0;q<256;q++){a+=h[q];if(a>=t/2)return q}return 128};
-  for(let c=0;c<3;c++){const hr=new Uint32Array(256);let tot=0;
-    for(let i=0;i<n;i+=step){if(mk&&!mk[i])continue;hr[Math.min(255,r[3*i+c]|0)]++;tot++}
-    if(tot<50){out.push([1,0]);continue}const m=medH(hr),xl=new Uint32Array(256),yl=new Uint32Array(256),xh=new Uint32Array(256),yh=new Uint32Array(256);
-    for(let i=0;i<n;i+=step){if(mk&&!mk[i])continue;const y=Math.min(255,r[3*i+c]|0),x=Math.min(255,g[3*i+c]|0);if(y<m){xl[x]++;yl[y]++}else{xh[x]++;yh[y]++}}
-    const x0=medH(xl),y0=medH(yl),x1=medH(xh),y1=medH(yh);let a=x1-x0>15?(y1-y0)/(x1-x0):(y1+y0+1)/(x1+x0+1);a=Math.min(1.7,Math.max(.6,a));
-    out.push([a,(y0+y1)/2-a*(x0+x1)/2])}
-  return out}
+// per-channel exposure / white-balance compensation: line ref ≈ a·frame + b fitted on unchanged pixels (iteratively dropping outliers:
+// the dart, edges touched by a tiny shift or refocus)
+function gains(g,r,mk,n){const step=Math.max(1,Math.floor(n/9000)),idx=[];for(let i=0;i<n;i+=step)if(!mk||mk[i])idx.push(i);
+  return[0,1,2].map(c=>{let a=1,b=0;
+    for(let it=0;it<4;it++){const tol=it?16:50;let w=0,sx=0,sy=0,sxx=0,sxy=0;
+      for(const i of idx){const x=g[3*i+c],y=r[3*i+c],e=y-a*x-b;if(e>tol||e<-tol)continue;w++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}
+      if(w<50)return[1,0];const vx=sxx-sx*sx/w;a=vx>w*150?Math.min(1.6,Math.max(.62,(sxy-sx*sy/w)/vx)):1;b=(sy-a*sx)/w}
+    return[a,b]})}
 const cv=(a,i,c,k)=>a[3*i+c]*k[c][0]+k[c][1];
 const dfk=(a,b,i,k)=>(Math.abs(cv(a,i,0,k)-b[3*i])+Math.abs(cv(a,i,1,k)-b[3*i+1])+Math.abs(cv(a,i,2,k)-b[3*i+2]))/2;
 // a shadow darkens all channels by about the same factor; a dart changes colour
@@ -460,22 +458,85 @@ function tick(){if(!camOn||!video.videoWidth)return;const gL=grabL();
     else if(!analyzed){analyzed=true;if(calibrated)analyze(grab(),false)}
     else if(calibrated&&!waitPull&&++chk%14===0){const f=fitNow();if(f<Math.max(.3,calFit*.6)){if(++bad>=3)moved()}else bad=0}}
   draw()}
-function changed(g,r,T){const k=gains(g,r,mask,pw*ph),n=pw*ph,bin=new Uint8Array(n);let cnt=0;
-  for(let i=0;i<n;i++)if(wide[i]&&dfk(g,r,i,k)>T&&!isShadow(g,r,i,k)){bin[i]=1;if(mask[i])cnt++}
-  return{bin,cnt,k}}
+/* --- frame registration: a similarity warp (shift, scale, rotation about the board centre) that maps reference pixels onto the frame.
+   Absorbs tiny camera/board movements, image-stabiliser jitter and focus breathing, which would otherwise light up every edge. */
+const grayOf=(g,k)=>{const n=pw*ph,o=new Float32Array(n);if(k)for(let i=0;i<n;i++)o[i]=(cv(g,i,0,k)+cv(g,i,1,k)+cv(g,i,2,k))/3;else for(let i=0;i<n;i++)o[i]=(g[3*i]+g[3*i+1]+g[3*i+2])/3;return o};
+function lkPrep(r){if(r.lk)return r.lk;const G=grayOf(r),S=[],st=Math.max(1,Math.round(Math.sqrt(maskN/12000)));
+  for(let y=1;y<ph-1;y+=st)for(let x=1;x<pw-1;x+=st){const i=y*pw+x;if(!mask[i])continue;const gx=(G[i+1]-G[i-1])/2,gy=(G[i+pw]-G[i-pw])/2;if(gx*gx+gy*gy>=16)S.push(x,y,gx,gy,G[i])}
+  return r.lk={S:Float32Array.from(S)}}
+function register(g,r){if(!g||!r||!Hi||!mask)return null;const S=lkPrep(r).S,n=S.length/5;if(n<150)return null;
+  const F=grayOf(g,gains(g,r,mask,pw*ph)),[bx,by]=apH(Hi,0,0),cx=(bx-rx)*pw/rw-.5,cy=(by-ry)*ph/rh-.5,s0=100;
+  const at=(x,y)=>{if(!(x>=0&&y>=0&&x<pw-1&&y<ph-1))return NaN;const X=x|0,Y=y|0,fx=x-X,fy=y-Y,i=Y*pw+X;return(F[i]*(1-fx)+F[i+1]*fx)*(1-fy)+(F[i+pw]*(1-fx)+F[i+pw+1]*fx)*fy};
+  let tx=0,ty=0,be=1e18;const sk=Math.max(1,Math.floor(n/3000));
+  for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){let e=0;for(let k=0;k<n;k+=sk){const x=S[5*k]+dx,y=S[5*k+1]+dy;e+=x<0||y<0||x>=pw||y>=ph?60:Math.min(60,Math.abs(F[y*pw+x]-S[5*k+4]))}if(e<be){be=e;tx=dx;ty=dy}}
+  const p=[tx,ty,0,0];let inl=0,res=0;
+  for(let it=0;it<8;it++){const H=new Float64Array(16),b=[0,0,0,0],cap=it<2?60:25;let m=0,er=0;
+    for(let k=0;k<n;k++){const x=S[5*k],y=S[5*k+1],gx=S[5*k+2],gy=S[5*k+3],X=(x-cx)/s0,Y=(y-cy)/s0,v=at(x+p[0]+p[2]*X-p[3]*Y,y+p[1]+p[3]*X+p[2]*Y);
+      if(v!==v)continue;const e=v-S[5*k+4];if(e>cap||e<-cap)continue;const J=[gx,gy,gx*X+gy*Y,gy*X-gx*Y];
+      for(let a=0;a<4;a++){b[a]+=J[a]*e;for(let c=a;c<4;c++)H[4*a+c]+=J[a]*J[c]}m++;er+=Math.abs(e)}
+    if(m<100)return null;for(let a=0;a<4;a++)for(let c=0;c<a;c++)H[4*a+c]=H[4*c+a];
+    const d=solve([0,1,2,3].map(a=>[H[4*a],H[4*a+1],H[4*a+2],H[4*a+3]]),b);if(!d)return null;
+    for(let a=0;a<4;a++)p[a]-=d[a];inl=m/n;res=er/m;if(Math.abs(d[0])+Math.abs(d[1])+Math.abs(d[2])+Math.abs(d[3])<.004)break}
+  const big=Math.hypot(p[0],p[1])+2*Math.hypot(p[2],p[3]);// displacement in px near the edge of the board
+  return{p,cx,cy,s0,inl,res,big,ok:inl>.75&&res<14&&Math.abs(p[0])<5&&Math.abs(p[1])<5&&Math.hypot(p[2],p[3])<2.5}}
+// the reference resampled into the coordinates of the current frame (the frame itself, with the new dart, is never resampled)
+function warpRef(r,Rg){const{p,cx,cy,s0}=Rg,a=p[2]/s0,b=p[3]/s0,dn=(1+a)*(1+a)+b*b,o=new Float32Array(r.length);
+  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const X=x-cx-p[0],Y=y-cy-p[1];let u=cx+((1+a)*X+b*Y)/dn,v=cy+((1+a)*Y-b*X)/dn;
+    if(u<0)u=0;else if(u>pw-1.001)u=pw-1.001;if(v<0)v=0;else if(v>ph-1.001)v=ph-1.001;
+    const X0=u|0,Y0=v|0,fx=u-X0,fy=v-Y0,i=3*(Y0*pw+X0),j=i+3*pw,q=3*(y*pw+x);
+    for(let c=0;c<3;c++)o[q+c]=(r[i+c]*(1-fx)+r[i+3+c]*fx)*(1-fy)+(r[j+c]*(1-fx)+r[j+3+c]*fx)*fy}
+  return o}
+function align(g,r){const Rg=register(g,r);return{Rg,r2:Rg&&Rg.ok&&Rg.big>.03?warpRef(r,Rg):r}}
+// the calibration follows small movements of the board/phone, so it always matches the current frame
+function followDrift(Rg){if(!calib||!Rg||!Rg.ok||Rg.big<.03)return;const{p,cx,cy,s0}=Rg;
+  const nc=calib.map(([nx,ny])=>{const x=(nx*vw-rx)*pw/rw-.5,y=(ny*vh-ry)*ph/rh-.5,X=(x-cx)/s0,Y=(y-cy)/s0,u=x+p[0]+p[2]*X-p[3]*Y,v=y+p[1]+p[3]*X+p[2]*Y;
+    return[(rx+(u+.5)*rw/pw)/vw,(ry+(v+.5)*rh/ph)/vh]});
+  const pts=nc.map(([x,y])=>[x*vw,y*vh]),a=homog(pts,DST),b=homog(DST,pts);if(!a||!b)return;calib=nc;Hm=a;Hi=b;camFit();LS.set('calib',calib)}
+// gradient of the reference (max over 3×3): near an edge a change must be stronger to count, because a leftover
+// sub-pixel shift or a refocus changes edge pixels in proportion to the gradient
+function edgesOf(r){if(r.GM)return r.GM;const n=pw*ph,e=new Float32Array(n),M=new Float32Array(n),
+    d3=(i,j)=>(Math.abs(r[3*i]-r[3*j])+Math.abs(r[3*i+1]-r[3*j+1])+Math.abs(r[3*i+2]-r[3*j+2]))/6;// colour edges too (red/green rings)
+  for(let y=1;y<ph-1;y++)for(let x=1;x<pw-1;x++){const i=y*pw+x;e[i]=Math.max(d3(i+1,i-1),d3(i+pw,i-pw))}
+  for(let y=1;y<ph-1;y++)for(let x=1;x<pw-1;x++){const i=y*pw+x;M[i]=Math.max(e[i],e[i-1],e[i+1],e[i-pw],e[i+pw],e[i-pw-1],e[i-pw+1],e[i+pw-1],e[i+pw+1])}
+  return r.GM=M}
+function changed(g,r,T){const k=gains(g,r,mask,pw*ph),M=edgesOf(r),n=pw*ph,D=new Float32Array(n),bin=new Uint8Array(n),sol=new Uint8Array(n);let cnt=0;
+  for(let i=0;i<n;i++)if(wide[i])D[i]=dfk(g,r,i,k);
+  // how strongly did the board's edges change in this frame (sharpness change after a refocus, leftover sub-pixel
+  // shift)? 95th percentile over strong edges of the excess over T per unit of gradient; normally 0. A dart covers
+  // only a tiny part of the edges, so it does not move this number.
+  const q=[];for(let i=0;i<n;i+=2)if(mask[i]&&M[i]>=30)q.push(Math.max(0,D[i]-T)/M[i]);
+  q.sort((a,b)=>a-b);const ce=q.length>200?Math.min(1.2,1.3*q[Math.floor(q.length*.95)]):0;
+  // sol = changes that can seed a dart. When the edges did not change as a whole, every change counts (a dart landing
+  // next to another one changes mostly the old flight's edges); after a refocus only changes away from edges count.
+  const any=ce<.02;
+  for(let i=0;i<n;i++)if(wide[i]&&D[i]>T+ce*M[i]&&!isShadow(g,r,i,k)){bin[i]=1;if(any||M[i]<20){sol[i]=1;if(mask[i])cnt++}}
+  return{bin,sol,cnt,k,ce}}
+// pixels of a blob whose 4 neighbours are in the blob too: edge flicker gives 1–2 px thin lines, a dart (flight, barrel) is thicker
+function core(c){const m=new Uint8Array(pw*ph);for(const i of c)m[i]=1;let n=0;for(const i of c){const x=i%pw;if(x>0&&x<pw-1&&m[i-1]&&m[i+1]&&m[i-pw]&&m[i+pw])n++}return n}
 function analyze(g,forced){if(calMode||!calibrated||!Hm||!ref){ref=g;return}
+  const{Rg,r2}=align(g,ref);followDrift(Rg);
   if(compute().over){ref=g;return}
-  const T=tDiff(),A=minA();
-  if(waitPull){const e=changed(g,emptyRef,T);ref=g;if(e.cnt<A*3){waitPull=false;marks=[];emptyRef=g;boardClear();renderPlay()}else setStatus('Wyjmij lotki z tarczy (albo „Lotki wyjęte”)');return}
-  const{bin,cnt,k}=changed(g,ref,T);
-  if(cnt<A){if(forced)setStatus('Nie widzę nowej lotki');else setStatus('Czekam na rzut…');return}
-  if(cnt>maskN*.12){ref=g;setStatus('Duża zmiana obrazu – tło odświeżone. Jeśli lotka była rzucona, wpisz ją ręcznie.');return}
-  let c=largest(bin);if(!c||c.length<A){setStatus('Czekam na rzut…');return}
-  const tp=tipOf(c,bin);c=tp.pix;
-  if(emptyRef&&emptyRef!==ref){const ke=gains(g,emptyRef,mask,pw*ph);let dr=0,de=0;for(const i of c){dr+=dfk(g,ref,i,k);de+=dfk(g,emptyRef,i,ke)}
+  const T=tDiff(),A=minA(),thin=c=>core(c)<Math.max(3,A*.12);
+  if(waitPull){const E=align(g,emptyRef),e=changed(g,E.r2,T),c=e.cnt>=A*3?largest(e.sol):null;ref=g;
+    if(!c||c.length<A||thin(c)||pulled(g,E.r2,e.k)){waitPull=false;marks=[];emptyRef=g;boardClear();renderPlay()}else setStatus('Wyjmij lotki z tarczy (albo „Lotki wyjęte”)');return}
+  const{bin,sol,cnt,k}=changed(g,r2,T);
+  if(cnt<A){ref=g;setStatus(forced?'Nie widzę nowej lotki':'Czekam na rzut…');return}
+  if(cnt>maskN*.1){ref=g;setStatus('Duża zmiana obrazu – tło odświeżone. Jeśli lotka była rzucona, wpisz ją ręcznie.');return}
+  let c=largest(sol);if(!c||c.length<A||thin(c)){ref=g;setStatus('Czekam na rzut…');return}
+  if(cnt>6*c.length&&cnt>8*A){ref=g;setStatus('Obraz się zmienił (światło, ostrość) – tło odświeżone');return}
+  const tp=tipOf(c,bin,sol);c=tp.pix;
+  if(emptyRef&&emptyRef!==ref){const E=align(g,emptyRef),ke=gains(g,E.r2,mask,pw*ph);let dr=0,de=0;
+    for(const i of c){dr+=dfk(g,r2,i,k);de+=dfk(g,E.r2,i,ke)}
     if(de<dr*.5){ref=g;setStatus('Lotka wyjęta – pominięto');return}}
   const [x,y]=tp.pt,[u,v]=apH(Hm,x,y),d=scoreAt(u,v);
-  lastDet={g:Uint8ClampedArray.from(g),r:Uint8ClampedArray.from(ref),pix:c,x,y,rx,ry,rw,rh,pw,ph,Hi,vw,vh,cal:calib,lab:lab(d)};ref=g;addDart(d,{x,y});setStatus('Odczyt: '+lab(d)+(d.m?' ('+val(d)+')':''))}
+  lastDet={g:Uint8ClampedArray.from(g),r:Uint8ClampedArray.from(r2),pix:c,x,y,rx,ry,rw,rh,pw,ph,Hi,vw,vh,cal:calib,lab:lab(d),reg:Rg&&Rg.ok?Rg.p.map(v=>+v.toFixed(2)):null};
+  const rgb=new Uint8Array(3*c.length);c.forEach((i,j)=>{rgb[3*j]=g[3*i];rgb[3*j+1]=g[3*i+1];rgb[3*j+2]=g[3*i+2]});
+  ref=g;addDart(d,{x,y,pix:c,rgb});setStatus('Odczyt: '+lab(d)+(d.m?' ('+val(d)+')':''))}
+// are all darts of the turn out? where each one was seen, the image looks like the empty board again rather than like the dart
+function pulled(g,er,k){let n=0;for(const m of marks){if(!m.pix)continue;let dE=0,dD=0;
+    m.pix.forEach((i,j)=>{dE+=dfk(g,er,i,k);dD+=(Math.abs(g[3*i]-m.rgb[3*j])+Math.abs(g[3*i+1]-m.rgb[3*j+1])+Math.abs(g[3*i+2]-m.rgb[3*j+2]))/2});
+    if(dE>=.6*dD)return false;n++}
+  return n>0}
 function largest(bin){const n=bin.length,dil=new Uint8Array(n),R2=Math.max(1,Math.round(3*pxmm));
   for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){if(!bin[y*pw+x])continue;for(let dy=-R2;dy<=R2;dy++)for(let dx=-R2;dx<=R2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<pw&&Y<ph)dil[Y*pw+X]=1}}
   const seen=new Uint8Array(n),q=new Int32Array(n);let best=null;
@@ -507,11 +568,12 @@ function pca(c){const n=c.length;let mx=0,my=0;for(const i of c){mx+=i%pw;my+=(i
    So instead of assuming the length, search the line of the dart (barrel/shaft pixels) in a fan of directions around −D
    and walk along it to the farthest pixel: that is where the point enters the board. */
 let tipK=1.15;const tipHist=[];
-function tipOf(c,bin){const P=pca(c),D=dUnit(P.mx,P.my);
+function tipOf(c,bin,sol){sol=sol||bin;const P=pca(c),D=dUnit(P.mx,P.my);
   if(!D){const[a,b]=tipPCA(c);return{pt:p2v(a,b),pix:c}}
   const l=D.l150,Sx=P.mx,Sy=P.my,R=3*l,rmin=.25*l,hw=Math.max(1.5,2.6*pxmm),gapMax=Math.max(6,1.1*l),minN=Math.max(4,Math.round(6*pxmm));
-  const X=[],Y=[],I=[];const xa=Math.max(0,Math.floor(Sx-R)),xb=Math.min(pw-1,Math.ceil(Sx+R)),ya=Math.max(0,Math.floor(Sy-R)),yb=Math.min(ph-1,Math.ceil(Sy+R));
-  for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const i=y*pw+x;if(!bin[i])continue;const dx=x-Sx,dy=y-Sy;if(dx*dx+dy*dy<=R*R){X.push(dx);Y.push(dy);I.push(i)}}
+  // X,Y,I: changes that can belong to the dart (after a refocus only those away from board edges); XB,YB: all other changes
+  const X=[],Y=[],I=[],XB=[],YB=[];const xa=Math.max(0,Math.floor(Sx-R)),xb=Math.min(pw-1,Math.ceil(Sx+R)),ya=Math.max(0,Math.floor(Sy-R)),yb=Math.min(ph-1,Math.ceil(Sy+R));
+  for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const i=y*pw+x;if(!bin[i])continue;const dx=x-Sx,dy=y-Sy;if(dx*dx+dy*dy<=R*R){if(sol[i]){X.push(dx);Y.push(dy);I.push(i)}else{XB.push(dx);YB.push(dy)}}}
   const N=X.length,thD=Math.atan2(-D.uy,-D.ux);
   // 1. the line of the dart through the seed (both directions), mild preference for the expected direction
   let bth=thD,bs=-1;const sc=new Float64Array(360);
@@ -519,20 +581,28 @@ function tipOf(c,bin){const P=pca(c),D=dUnit(P.mx,P.my);
     for(let m=0;m<N;m++){const t=X[m]*cx+Y[m]*cy,at=Math.abs(t);if(at<rmin)continue;if(Math.abs(-X[m]*cy+Y[m]*cx)<=hw)s+=1+at/l}
     sc[k]=s*(.8+.2*Math.abs(Math.cos(k*.5*D2R)))}
   for(let k=0;k<360;k++){const s=sc[k]+.5*(sc[(k+359)%360]+sc[(k+1)%360]);if(s>bs){bs=s;bth=thD+k*.5*D2R}}
-  const ux=Math.cos(bth),uy=Math.sin(bth),nb=Math.ceil(R)+2,occP=new Uint16Array(nb),occM=new Uint16Array(nb),pix=new Set(c);let cnt=0;
-  for(let m=0;m<N;m++){const t=X[m]*ux+Y[m]*uy;if(Math.abs(-X[m]*uy+Y[m]*ux)<=hw){(t>=0?occP:occM)[Math.floor(Math.abs(t))]++;pix.add(I[m]);if(Math.abs(t)>=rmin)cnt++}}
+  const ux=Math.cos(bth),uy=Math.sin(bth),nb=Math.ceil(R)+2,occP=new Uint16Array(nb),occM=new Uint16Array(nb),owP=new Uint16Array(nb),owM=new Uint16Array(nb),pix=new Set(c);let cnt=0;
+  for(let m=0;m<N;m++){const t=X[m]*ux+Y[m]*uy,q=Math.abs(-X[m]*uy+Y[m]*ux),b=Math.floor(Math.abs(t));if(q<=hw){(t>=0?occP:occM)[b]++;pix.add(I[m]);if(Math.abs(t)>=rmin)cnt++}else if(q<=3*hw)(t>=0?owP:owM)[b]++}
   // 2. walk both arms; the shaft can be invisible (black on black), so jump gaps, but only onto runs that are not noise
-  const walk=occ=>{let last=0;for(let b=0;b<nb;){if(!occ[b]){b++;continue}let e=b,n=0,g=0;const st=b;while(b<nb&&g<=2){if(occ[b]){e=b;n+=occ[b];g=0}else g++;b++}
-    if(last>0&&st-last>gapMax)break;if(n>=minN||st<=last+2)last=e+1}return last};
-  const aP=walk(occP),aM=walk(occM);
+  //    and are narrow like a barrel (a shadow or a ring/wire crossing the line is as wide outside the corridor as in it);
+  //    the longer the gap, the more substantial the run must be (a few stray pixels far beyond the point are not the dart)
+  const walk=(occ,ow)=>{let last=0;for(let b=0;b<nb;){if(!occ[b]){b++;continue}let e=b,n=0,nw=0,g=0;const st=b;while(b<nb&&g<=2){if(occ[b]){e=b;n+=occ[b];g=0}else g++;nw+=ow[b];b++}
+    const G=st-last;if(last>0&&G>gapMax)break;
+    if(G<=2||(!last?n>=minN:n>=2&&nw<=n&&G<=2+gapMax*Math.min(1,n/(3*minN))))last=e+1}return last};
+  const aP=walk(occP,owP),aM=walk(occM,owM);
   // 3. which end is the point: the one towards -D (darts stick out towards the camera side), unless D is weak; then the lighter (thinner) end
   const mass=(sg,a)=>{let n=0;for(let m=0;m<N;m++){const t=sg*(X[m]*ux+Y[m]*uy);if(t>=.5*a&&t<=a+1&&Math.abs(-X[m]*uy+Y[m]*ux)<=3*hw)n++}return n};
   const sD=-(ux*D.ux+uy*D.uy),mP=mass(1,aP),mM=mass(-1,aM),sM=(mM-mP)/(mM+mP+1),str=Math.min(1,1.5*l/(aP+aM+1));
-  const sg=2*str*sD+sM>=0?1:-1,last=sg>0?aP:aM,ex=sg*ux,ey=sg*uy;
+  const sg=2*str*sD+sM>=0?1:-1,ex=sg*ux,ey=sg*uy;let last=sg>0?aP:aM;
+  if(XB.length&&last>0){// the point may sit on a wire or ring edge: continue over the edge changes, but only without gaps
+    const oc=new Uint16Array(nb),put=(x,y)=>{const t=x*ex+y*ey;if(t>=0&&t<nb&&Math.abs(-x*ey+y*ex)<=hw)oc[Math.floor(t)]++};
+    for(let m=0;m<N;m++)put(X[m],Y[m]);for(let m=0;m<XB.length;m++)put(XB[m],YB[m]);
+    const lim=last+Math.max(3,4*pxmm);for(let b=Math.floor(last),g=0;b<nb&&b<lim&&g<=2;b++){if(oc[b]){last=b+1;g=0}else g++}}
   let tx,ty;
   if(cnt<Math.max(3,minN)||last<rmin){// barrel not visible: use the typical distance flight→point learned so far
     tx=Sx-D.ux*tipK*l;ty=Sy-D.uy*tipK*l}
-  else{let ss=0,sn=0;for(let m=0;m<N;m++){const t=X[m]*ex+Y[m]*ey;if(t>last-2.5&&t<=last+.5){const q=-X[m]*ey+Y[m]*ex;if(Math.abs(q)<=hw){ss+=q;sn++}}}
+  else{let ss=0,sn=0;const nr=(x,y)=>{const t=x*ex+y*ey;if(t>last-2.5&&t<=last+.5){const q=-x*ey+y*ex;if(Math.abs(q)<=hw){ss+=q;sn++}}};
+    for(let m=0;m<N;m++)nr(X[m],Y[m]);for(let m=0;m<XB.length;m++)nr(XB[m],YB[m]);
     const q=sn?ss/sn:0,tt=last-.5;tx=Sx+ex*tt-ey*q;ty=Sy+ey*tt+ex*q;
     if(sg*sD>0){tipHist.push(last/l);if(tipHist.length>9)tipHist.shift();const h=[...tipHist].sort((a,b)=>a-b);if(h.length>=2)tipK=Math.min(2.2,Math.max(.6,h[h.length>>1]))}}
   return{pt:p2v(tx,ty),pix:[...pix]}}
@@ -597,7 +667,7 @@ $('#snapBtn').onclick=()=>{const L=lastDet;if(!L){setStatus('Nie ma jeszcze rzut
   const[tx,ty]=toP(L.x,L.y,L.pw);x.strokeStyle='#0ff';x.lineWidth=2;x.beginPath();x.arc(tx,ty,5,0,7);x.stroke();
   x.fillStyle='#000';x.fillRect(0,L.ph,c.width,34);x.fillStyle='#fff';x.font='13px sans-serif';
   x.fillText('Odczyt: '+L.lab+' · '+new Date().toLocaleString('pl-PL'),6,L.ph+14);
-  x.fillText('cal '+JSON.stringify(L.cal.map(p=>p.map(v=>+v.toFixed(4))))+' '+L.vw+'x'+L.vh+' roi '+[L.rx,L.ry,L.rw,L.rh].join(','),6,L.ph+29);
+  x.fillText('cal '+JSON.stringify(L.cal.map(p=>p.map(v=>+v.toFixed(4))))+' '+L.vw+'x'+L.vh+' roi '+[L.rx,L.ry,L.rw,L.rh].join(',')+' reg '+(L.reg||'-'),6,L.ph+29);
   c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='dartomat-rzut-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)},'image/jpeg',.92);setStatus('Zapisano klatkę ostatniego rzutu')};
 $('#bgBtn').onclick=()=>{if(!camOn)return;const g=grab();ref=emptyRef=g;marks=[];waitPull=false;setStatus('Tło zapisane – tarcza pusta, rzucaj!');renderPlay()};

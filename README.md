@@ -32,17 +32,24 @@ Otwórz adres w Chrome (Android) lub Safari (iPhone) i zezwól na kamerę. „Do
 1. **Kalibracja**: skan znajduje pierścienie podwójne/potrójne i bull, wylicza homografię (obraz ↔ tarcza),
    a potem dociąga ją z dokładnością do ułamka piksela do krawędzi pól w pełnej rozdzielczości.
 2. **Wykrycie rzutu**: mały podgląd wykrywa ruch. Gdy obraz się uspokoi, klatka w wysokiej rozdzielczości jest
-   porównywana z klatką sprzed rzutu. Zmiany jasności i balansu bieli są wyrównywane, a cienie
-   (równomierne przyciemnienie) pomijane.
+   porównywana z klatką sprzed rzutu. Najpierw obie klatki są dokładnie nakładane na siebie (przesunięcie, obrót,
+   skala – z dokładnością do ułamka piksela). Dzięki temu drobne drgnięcie telefonu czy stabilizacja obrazu nie
+   wyglądają jak rzut, a siatka kalibracji podąża za takimi ruchami. Zmiany jasności i balansu bieli są wyrównywane,
+   a cienie (równomierne przyciemnienie) pomijane. Gdy kamera zmieni ostrość, zmieniają się naraz wszystkie krawędzie
+   tarczy – wtedy zmiany na krawędziach nie są brane za lotkę. Cienkie „kreski” wzdłuż drutów i pierścieni też są
+   odrzucane, bo lotka (piórko, baryłka) jest grubsza.
 3. **Grot**: lotka wbija się pod kątem, a telefon patrzy z boku lub z dołu, więc lotka na obrazie „odstaje”.
    Z kalibracji wynika model kamery (w którą stronę na obrazie odstaje lotka prostopadła do tarczy).
    Aplikacja szuka linii lotki od piórka przez trzon i baryłkę. Czarny trzon na czarnym polu bywa
    niewidoczny – wtedy przeskakuje przerwę. Za punkt wbicia bierze koniec linii po stronie tarczy.
    Ten punkt leży na płaszczyźnie tarczy, więc homografia daje dokładne pole i mnożnik.
+4. **Wyjęcie lotek**: aplikacja pamięta, gdzie była każda lotka z tury, i sprawdza, czy te miejsca znów wyglądają
+   jak pusta tarcza.
 
 W symulacji ustawienia jak na zdjęciach (telefon nisko, tarcza mała w kadrze, lotki pochylone o 8–26°,
 cienie, zmiany ekspozycji) ok. 90% lotek jest liczonych dokładnie, a typowy błąd to ~2 mm.
-Pomyłki zdarzają się na samej granicy pól.
+Pomyłki zdarzają się na samej granicy pól. Przy drganiach telefonu, zmianach ostrości i ekspozycji
+nie pojawił się w symulacji żaden fałszywy rzut.
 
 **Lepsza dokładność:**
 - tarcza jak największa w kadrze (telefon bliżej lub wyżej),
