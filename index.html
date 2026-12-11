@@ -340,7 +340,7 @@ const RULES={
  atc:['Dookoła tarczy',['Trafiaj kolejno 1, 2, 3 … 20, a na koniec bull (zielony lub środek).','Liczy się tylko trafienie w bieżący cel, w dowolny pierścień.','Z opcją „przeskakują” podwójne przesuwa o 2 cele, potrójne o 3.','Wygrywa pierwszy, kto trafi bull. Licznik pokazuje, ile lotek zużyto.']],
  hs:['Najwięcej punktów',['Gra trwa ustaloną liczbę rund po 3 lotki.','Każda lotka dodaje swoją wartość, bez fur i bez wymogów wejścia czy wyjścia.','Po ostatniej rundzie wygrywa najwyższa suma. Przy remisie – dogrywka po jednej lotce.']],
  board:['Punktacja tarczy',['Wąski zewnętrzny pierścień = podwójne (×2), wąski wewnętrzny = potrójne (×3), szerokie pola = wartość pola.','Zielony pierścień wokół środka = 25, czerwony środek (bull) = 50 i liczy się jako podwójne.','Lotka, która odpadła lub wbiła się poza pierścień podwójnych, to pudło (0).']],
- cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,5–1,5 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Lotki mają być widoczne z profilu, a cała tarcza w kadrze – im większa tarcza na obrazie, tym dokładniejszy odczyt (zbliż telefon, zostaw tylko mały margines). Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Aplikacja szuka całej linii lotki (piórko → trzon → baryłka) i bierze jej koniec przy tarczy jako punkt wbicia, więc kąt ustawienia telefonu i pochylenie lotki nie przeszkadzają. Na samej granicy pól możliwa jest pomyłka – zły odczyt cofnij i dotknij właściwego miejsca na obrazie.','„Zapisz klatkę” zapisuje obraz ostatniego rzutu (przed/po i znaleziony grot) – przydaje się do sprawdzenia złego odczytu.','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.']]};
+ cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,7–1 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Z daleka i na wprost lotki widać od tyłu: piórko zasłania baryłkę, a lotki blisko siebie zlewają się w jedną. Lotki mają być widoczne z profilu, a cała tarcza w kadrze – im większa tarcza na obrazie, tym dokładniejszy odczyt (zbliż telefon, zostaw tylko mały margines). Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Aplikacja szuka całej linii lotki (piórko → trzon → baryłka) i bierze jej koniec przy tarczy jako punkt wbicia, więc kąt ustawienia telefonu i pochylenie lotki nie przeszkadzają. Na samej granicy pól możliwa jest pomyłka – zły odczyt cofnij i dotknij właściwego miejsca na obrazie.','„Zapisz klatkę” zapisuje obrazy ostatnich 3 rzutów (przed/po i znaleziony grot) – przydaje się do sprawdzenia złego odczytu.','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.']]};
 function showRules(k){const keys=['x01','cricket','atc','hs','board','cam'];k=k||cfg.game;
   openSheet(`<div class="shead"><h2>Zasady</h2><button type="button" data-close>Zamknij</button></div><div class="chips">${keys.map(x=>`<button type="button" class="chip${x===k?' on':''}" data-rule="${x}">${RULES[x][0]}</button>`).join('')}</div><h3>${RULES[k][0]}</h3><ul>${RULES[k][1].map(l=>`<li>${l}</li>`).join('')}</ul>`)}
 function openSheet(h){$('#sheetBody').innerHTML=h;$('#sheet').hidden=false}
@@ -358,7 +358,7 @@ const pc=document.createElement('canvas'),pctx=pc.getContext('2d',{willReadFrequ
 const cc=document.createElement('canvas'),cctx=cc.getContext('2d',{willReadFrequently:true});
 let stream=null,camOn=false,timer=null,vw=640,vh=480,pw=320,ph=240,Hm=null,Hi=null,mask=null,maskN=0,wide=null;
 let ref=null,emptyRef=null,stable=0,analyzed=true,waitPull=false,marks=[],calMode=false,calPts=[],drag=-1,wake=null;
-let rx=0,ry=0,rw=640,rh=480,cam=null,lw=160,lh=120,maskL=null,prevL=null,pxmm=.5,lastDet=null;
+let rx=0,ry=0,rw=640,rh=480,cam=null,lw=160,lh=120,maskL=null,maskLn=0,prevL=null,pxmm=.5,lastDet=null,lastDets=[];
 const lc=document.createElement('canvas'),lctx=lc.getContext('2d',{willReadFrequently:true});
 let calib=LS.get('calib',null),calibrated=false,calFit=0,calState='',zoom=true,chk=0,bad=0,scale=1;
 const DST=[[0,-170],[170,0],[0,170],[-170,0]];
@@ -394,8 +394,8 @@ function updH(pts){Hm=Hi=null;mask=null;wide=null;maskL=null;maskN=0;cam=null;
   setROI();camFit();
   const wc=apH(Hm,...apH(Hi,0,0).slice(0,2))[2];
   mask=new Uint8Array(pw*ph);wide=new Uint8Array(pw*ph);
-  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const[vx,vy]=p2v(x,y),[u,v,w]=apH(Hm,vx,vy),r=Math.hypot(u,v);if(w*wc>0&&r<480){wide[y*pw+x]=1;if(r<230){mask[y*pw+x]=1;maskN++}}}
-  maskL=new Uint8Array(lw*lh);for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const[u,v,w]=apH(Hm,rx+(x+.5)*rw/lw,ry+(y+.5)*rh/lh);if(w*wc>0&&Math.hypot(u,v)<230)maskL[y*lw+x]=1}}
+  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const[vx,vy]=p2v(x,y),[u,v,w]=apH(Hm,vx,vy),r=Math.hypot(u,v);if(w*wc>0&&r<480){wide[y*pw+x]=1;if(r<300){mask[y*pw+x]=1;maskN++}}}
+  maskL=new Uint8Array(lw*lh);maskLn=0;for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const[u,v,w]=apH(Hm,rx+(x+.5)*rw/lw,ry+(y+.5)*rh/lh),r=Math.hypot(u,v);if(w*wc>0&&r<330){maskL[y*lw+x]=1;if(r<230)maskLn++}}}
 
 
 async function startCam(){
@@ -453,7 +453,7 @@ function tick(){if(!camOn||!video.videoWidth)return;const gL=grabL();
   const um=calibrated&&maskL,k=gains(gL,prevL,um?maskL:null,lw*lh),T=tMot();let mot=0,nn=0;
   for(let i=0;i<lw*lh;i++){if(um&&!maskL[i])continue;nn++;if(dfk(gL,prevL,i,k)>T)mot++}
   prevL=gL;
-  if(mot>Math.max(3,nn*.003)){stable=0;analyzed=false;if(calibrated&&!waitPull)setStatus('Ruch…')}
+  if(mot>Math.max(3,(um?maskLn:nn)*.003)){stable=0;analyzed=false;if(calibrated&&!waitPull)setStatus('Ruch…')}
   else if(++stable>=4){if(!ref){ref=grab();if(!emptyRef)emptyRef=ref;analyzed=true}
     else if(!analyzed){analyzed=true;if(calibrated)analyze(grab(),false)}
     else if(calibrated&&!waitPull&&++chk%14===0){const f=fitNow();if(f<Math.max(.3,calFit*.6)){if(++bad>=3)moved()}else bad=0}}
@@ -463,12 +463,19 @@ function tick(){if(!camOn||!video.videoWidth)return;const gL=grabL();
 const grayOf=(g,k)=>{const n=pw*ph,o=new Float32Array(n);if(k)for(let i=0;i<n;i++)o[i]=(cv(g,i,0,k)+cv(g,i,1,k)+cv(g,i,2,k))/3;else for(let i=0;i<n;i++)o[i]=(g[3*i]+g[3*i+1]+g[3*i+2])/3;return o};
 function lkPrep(r){if(r.lk)return r.lk;const G=grayOf(r),S=[],st=Math.max(1,Math.round(Math.sqrt(maskN/12000)));
   for(let y=1;y<ph-1;y+=st)for(let x=1;x<pw-1;x+=st){const i=y*pw+x;if(!mask[i])continue;const gx=(G[i+1]-G[i-1])/2,gy=(G[i+pw]-G[i-pw])/2;if(gx*gx+gy*gy>=16)S.push(x,y,gx,gy,G[i])}
-  return r.lk={S:Float32Array.from(S)}}
+  // half resolution samples for the coarse search (the board or the phone can move by more than a few pixels when a dart hits)
+  const G2=half(G),w2=pw>>1,h2=ph>>1,S2=[],s2=Math.max(1,st>>1);
+  for(let y=1;y<h2-1;y+=s2)for(let x=1;x<w2-1;x+=s2){if(!mask[2*y*pw+2*x])continue;const i=y*w2+x,gx=(G2[i+1]-G2[i-1])/2,gy=(G2[i+w2]-G2[i-w2])/2;if(gx*gx+gy*gy>=9)S2.push(x,y,G2[i])}
+  return r.lk={S:Float32Array.from(S),S2:Float32Array.from(S2)}}
+function half(G){const w2=pw>>1,h2=ph>>1,o=new Float32Array(w2*h2);for(let y=0;y<h2;y++)for(let x=0;x<w2;x++){const i=2*y*pw+2*x;o[y*w2+x]=(G[i]+G[i+1]+G[i+pw]+G[i+pw+1])/4}return o}
 function register(g,r){if(!g||!r||!Hi||!mask)return null;const S=lkPrep(r).S,n=S.length/5;if(n<150)return null;
   const F=grayOf(g,gains(g,r,mask,pw*ph)),[bx,by]=apH(Hi,0,0),cx=(bx-rx)*pw/rw-.5,cy=(by-ry)*ph/rh-.5,s0=100;
   const at=(x,y)=>{if(!(x>=0&&y>=0&&x<pw-1&&y<ph-1))return NaN;const X=x|0,Y=y|0,fx=x-X,fy=y-Y,i=Y*pw+X;return(F[i]*(1-fx)+F[i+1]*fx)*(1-fy)+(F[i+pw]*(1-fx)+F[i+pw+1]*fx)*fy};
-  let tx=0,ty=0,be=1e18;const sk=Math.max(1,Math.floor(n/3000));
-  for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){let e=0;for(let k=0;k<n;k+=sk){const x=S[5*k]+dx,y=S[5*k+1]+dy;e+=x<0||y<0||x>=pw||y>=ph?60:Math.min(60,Math.abs(F[y*pw+x]-S[5*k+4]))}if(e<be){be=e;tx=dx;ty=dy}}
+  // coarse shift: ±16 px on the half-resolution image, then ±2 px at full resolution
+  const S2=lkPrep(r).S2,n2=S2.length/3,F2=half(F),w2=pw>>1,h2=ph>>1,sk2=Math.max(1,Math.floor(n2/3000));let cx2=0,cy2=0,be=1e18;
+  if(n2>=50)for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){let e=0;for(let k=0;k<n2;k+=sk2){const x=S2[3*k]+dx,y=S2[3*k+1]+dy;e+=x<0||y<0||x>=w2||y>=h2?60:Math.min(60,Math.abs(F2[y*w2+x]-S2[3*k+2]))}if(e<be){be=e;cx2=dx;cy2=dy}}
+  let tx=2*cx2,ty=2*cy2;be=1e18;const sk=Math.max(1,Math.floor(n/3000)),ox=tx,oy=ty;
+  for(let dy=oy-2;dy<=oy+2;dy++)for(let dx=ox-2;dx<=ox+2;dx++){let e=0;for(let k=0;k<n;k+=sk){const x=S[5*k]+dx,y=S[5*k+1]+dy;e+=x<0||y<0||x>=pw||y>=ph?60:Math.min(60,Math.abs(F[y*pw+x]-S[5*k+4]))}if(e<be){be=e;tx=dx;ty=dy}}
   const p=[tx,ty,0,0];let inl=0,res=0;
   for(let it=0;it<8;it++){const H=new Float64Array(16),b=[0,0,0,0],cap=it<2?60:25;let m=0,er=0;
     for(let k=0;k<n;k++){const x=S[5*k],y=S[5*k+1],gx=S[5*k+2],gy=S[5*k+3],X=(x-cx)/s0,Y=(y-cy)/s0,v=at(x+p[0]+p[2]*X-p[3]*Y,y+p[1]+p[3]*X+p[2]*Y);
@@ -478,7 +485,7 @@ function register(g,r){if(!g||!r||!Hi||!mask)return null;const S=lkPrep(r).S,n=S
     const d=solve([0,1,2,3].map(a=>[H[4*a],H[4*a+1],H[4*a+2],H[4*a+3]]),b);if(!d)return null;
     for(let a=0;a<4;a++)p[a]-=d[a];inl=m/n;res=er/m;if(Math.abs(d[0])+Math.abs(d[1])+Math.abs(d[2])+Math.abs(d[3])<.004)break}
   const big=Math.hypot(p[0],p[1])+2*Math.hypot(p[2],p[3]);// displacement in px near the edge of the board
-  return{p,cx,cy,s0,inl,res,big,ok:inl>.75&&res<14&&Math.abs(p[0])<5&&Math.abs(p[1])<5&&Math.hypot(p[2],p[3])<2.5}}
+  return{p,cx,cy,s0,inl,res,big,ok:inl>.75&&res<14&&Math.abs(p[0])<18&&Math.abs(p[1])<18&&Math.hypot(p[2],p[3])<4}}
 // the reference resampled into the coordinates of the current frame (the frame itself, with the new dart, is never resampled)
 function warpRef(r,Rg){const{p,cx,cy,s0}=Rg,a=p[2]/s0,b=p[3]/s0,dn=(1+a)*(1+a)+b*b,o=new Float32Array(r.length);
   for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const X=x-cx-p[0],Y=y-cy-p[1];let u=cx+((1+a)*X+b*Y)/dn,v=cy+((1+a)*Y-b*X)/dn;
@@ -529,7 +536,7 @@ function analyze(g,forced){if(calMode||!calibrated||!Hm||!ref){ref=g;return}
     for(const i of c){dr+=dfk(g,r2,i,k);de+=dfk(g,E.r2,i,ke)}
     if(de<dr*.5){ref=g;setStatus('Lotka wyjęta – pominięto');return}}
   const [x,y]=tp.pt,[u,v]=apH(Hm,x,y),d=scoreAt(u,v);
-  lastDet={g:Uint8ClampedArray.from(g),r:Uint8ClampedArray.from(r2),pix:c,x,y,rx,ry,rw,rh,pw,ph,Hi,vw,vh,cal:calib,lab:lab(d),reg:Rg&&Rg.ok?Rg.p.map(v=>+v.toFixed(2)):null};
+  lastDet={g:Uint8ClampedArray.from(g),r:Uint8ClampedArray.from(r2),pix:c,x,y,rx,ry,rw,rh,pw,ph,Hi,vw,vh,cal:calib,lab:lab(d),reg:Rg&&Rg.ok?Rg.p.map(v=>+v.toFixed(2)):null,t:Date.now()};lastDets.push(lastDet);if(lastDets.length>3)lastDets.shift();
   const rgb=new Uint8Array(3*c.length);c.forEach((i,j)=>{rgb[3*j]=g[3*i];rgb[3*j+1]=g[3*i+1];rgb[3*j+2]=g[3*i+2]});
   ref=g;addDart(d,{x,y,pix:c,rgb});setStatus('Odczyt: '+lab(d)+(d.m?' ('+val(d)+')':''))}
 // are all darts of the turn out? where each one was seen, the image looks like the empty board again rather than like the dart
@@ -581,15 +588,15 @@ function tipOf(c,bin,sol){sol=sol||bin;const P=pca(c),D=dUnit(P.mx,P.my);
     for(let m=0;m<N;m++){const t=X[m]*cx+Y[m]*cy,at=Math.abs(t);if(at<rmin)continue;if(Math.abs(-X[m]*cy+Y[m]*cx)<=hw)s+=1+at/l}
     sc[k]=s*(.8+.2*Math.abs(Math.cos(k*.5*D2R)))}
   for(let k=0;k<360;k++){const s=sc[k]+.5*(sc[(k+359)%360]+sc[(k+1)%360]);if(s>bs){bs=s;bth=thD+k*.5*D2R}}
-  const ux=Math.cos(bth),uy=Math.sin(bth),nb=Math.ceil(R)+2,occP=new Uint16Array(nb),occM=new Uint16Array(nb),owP=new Uint16Array(nb),owM=new Uint16Array(nb),pix=new Set(c);let cnt=0;
-  for(let m=0;m<N;m++){const t=X[m]*ux+Y[m]*uy,q=Math.abs(-X[m]*uy+Y[m]*ux),b=Math.floor(Math.abs(t));if(q<=hw){(t>=0?occP:occM)[b]++;pix.add(I[m]);if(Math.abs(t)>=rmin)cnt++}else if(q<=3*hw)(t>=0?owP:owM)[b]++}
+  const ux=Math.cos(bth),uy=Math.sin(bth),nb=Math.ceil(R)+2,occP=new Uint16Array(nb),occM=new Uint16Array(nb),pix=new Set(c);let cnt=0;
+  for(let m=0;m<N;m++){const t=X[m]*ux+Y[m]*uy;if(Math.abs(-X[m]*uy+Y[m]*ux)<=hw){(t>=0?occP:occM)[Math.floor(Math.abs(t))]++;pix.add(I[m]);if(Math.abs(t)>=rmin)cnt++}}
   // 2. walk both arms; the shaft can be invisible (black on black), so jump gaps, but only onto runs that are not noise
-  //    and are narrow like a barrel (a shadow or a ring/wire crossing the line is as wide outside the corridor as in it);
-  //    the longer the gap, the more substantial the run must be (a few stray pixels far beyond the point are not the dart)
-  const walk=(occ,ow)=>{let last=0;for(let b=0;b<nb;){if(!occ[b]){b++;continue}let e=b,n=0,nw=0,g=0;const st=b;while(b<nb&&g<=2){if(occ[b]){e=b;n+=occ[b];g=0}else g++;nw+=ow[b];b++}
+  //    the longer the gap, the more substantial the run must be (a few stray pixels far beyond the point are not the dart;
+  //    the thin point itself is often seen only in pieces, so small pieces may follow across about its length)
+  const walk=occ=>{let last=0;for(let b=0;b<nb;){if(!occ[b]){b++;continue}let e=b,n=0,g=0;const st=b;while(b<nb&&g<=2){if(occ[b]){e=b;n+=occ[b];g=0}else g++;b++}
     const G=st-last;if(last>0&&G>gapMax)break;
-    if(G<=2||(!last?n>=minN:n>=2&&nw<=n&&G<=2+gapMax*Math.min(1,n/(3*minN))))last=e+1}return last};
-  const aP=walk(occP,owP),aM=walk(occM,owM);
+    if(G<=2||(!last?n>=minN:n>=2&&G<=2+Math.max(.3*l,gapMax*Math.min(1,n/(3*minN)))))last=e+1}return last};
+  const aP=walk(occP),aM=walk(occM);
   // 3. which end is the point: the one towards -D (darts stick out towards the camera side), unless D is weak; then the lighter (thinner) end
   const mass=(sg,a)=>{let n=0;for(let m=0;m<N;m++){const t=sg*(X[m]*ux+Y[m]*uy);if(t>=.5*a&&t<=a+1&&Math.abs(-X[m]*uy+Y[m]*ux)<=3*hw)n++}return n};
   const sD=-(ux*D.ux+uy*D.uy),mP=mass(1,aP),mM=mass(-1,aM),sM=(mM-mP)/(mM+mP+1),str=Math.min(1,1.5*l/(aP+aM+1));
@@ -626,12 +633,19 @@ function setCal(st,msg){calState=st;const box=$('#calBox'),B=(a,l)=>`<button typ
   $('#camwrap').classList.toggle('cal',st==='manual');
   const M={need:['Ustaw telefon tak, żeby cała tarcza była w kadrze, i naciśnij Kalibruj.',B('scan','Kalibruj')],
     scan:['Skanuję tarczę…',''],
-    confirm:['Czy siatka i żółte numery pasują do tarczy?',B('ok','Pasuje')+B('rot','Obróć numery')+B('rescan','Skanuj ponownie')+B('manual','Ręcznie')],
+    confirm:['Czy siatka i żółte numery pasują do tarczy?'+(st==='confirm'?setupHint():''),B('ok','Pasuje')+B('rot','Obróć numery')+B('rescan','Skanuj ponownie')+B('manual','Ręcznie')],
     fail:[(msg||'Nie znalazłem tarczy')+'.',B('scan','Spróbuj ponownie')+B('manual','Ręcznie')],
     moved:['Telefon się przesunął – siatka nie pasuje do tarczy.',B('scan','Kalibruj ponownie')+B('keep','Ignoruj')],
     manual:['',B('msave','Zapisz')+B('mcancel','Anuluj')]};
   if(!st){box.hidden=true}else{box.hidden=false;$('#calTxt').textContent=st==='manual'?manualTxt():M[st][0];$('#calRow').innerHTML=M[st][1]}
   camMode();layoutCam()}
+// after a scan: is the board big enough in the frame and seen from the side? (a far, head-on camera sees darts from behind:
+// the flight hides the barrel and darts close together merge)
+function setupHint(){if(!cam||!Hi)return'';const d=Math.hypot(...cam.t),ang=Math.acos(Math.min(1,Math.abs(cam.n[0]*cam.t[0]+cam.n[1]*cam.t[1]+cam.n[2]*cam.t[2])/d))/D2R,
+    part=340*pxmm*rw/pw/Math.min(vw,vh),small=part<.45,front=ang<20;
+  if(!small&&!front)return'';
+  return' Wskazówka: '+(small?'tarcza zajmuje ok. '+Math.round(part*100)+'% szerokości obrazu':'')+(small&&front?', a telefon':'')+(front?(small?'':'telefon')+' stoi prawie na wprost':'')+
+    '. Lepiej: '+(small?'0,7–1 m od tarczy':'')+(small&&front?' i ':'')+(front?'30–45° w bok':'')+'.'}
 async function scan(){if(!camOn)return;calibrated=false;calMode=false;Hm=Hi=null;setCal('scan');setStatus('Skanuję tarczę…');let r={ok:false};
   for(let i=0;i<4;i++){await new Promise(z=>setTimeout(z,i?350:80));try{r=autoCal()}catch(e){r={ok:false,why:'Błąd wykrywania'}}if(r.ok)break}
   if(!r.ok){setCal('fail',r.why);setStatus(r.why||'Nie znalazłem tarczy');speak('Nie widzę tarczy');return}
@@ -659,17 +673,21 @@ ov.addEventListener('pointerup',()=>{drag=-1});
 function calChanged(){if(calPts.length===4)updH(calPts);else{Hm=Hi=null}$('#calTxt').textContent=manualTxt();draw()}
 ov.addEventListener('click',e=>{if(calMode||!camOn||!calibrated||!Hm)return;const[x,y]=evPt(e),[u,v]=apH(Hm,x,y),d=scoreAt(u,v);ref=grab();waitPull=false;addDart(d,{x,y});setStatus('Wpisano ręcznie: '+lab(d))});
 // save the last analysed throw (before | after, changed pixels, detected point, rings) as a JPEG – handy for checking a bad reading
-$('#snapBtn').onclick=()=>{const L=lastDet;if(!L){setStatus('Nie ma jeszcze rzutu do zapisania');return}
-  const c=document.createElement('canvas');c.width=2*L.pw;c.height=L.ph+34;const x=c.getContext('2d'),toP=(p,q,o)=>[o+(p-L.rx)*L.pw/L.rw,(q-L.ry)*L.ph/L.rh];
-  for(const[a,o]of[[L.r,0],[L.g,L.pw]]){const id=x.createImageData(L.pw,L.ph);for(let i=0;i<L.pw*L.ph;i++){id.data[4*i]=a[3*i];id.data[4*i+1]=a[3*i+1];id.data[4*i+2]=a[3*i+2];id.data[4*i+3]=255}x.putImageData(id,o,0)}
-  x.fillStyle='rgba(255,0,0,.4)';for(const i of L.pix)x.fillRect(L.pw+i%L.pw,(i/L.pw)|0,1,1);
-  x.strokeStyle='rgba(255,230,0,.55)';x.lineWidth=1;for(const o of[0,L.pw])for(const r of[6.35,15.9,99,107,162,170]){x.beginPath();for(let a=0;a<=360;a+=3){const[X,Y]=toP(...apH(L.Hi,r*Math.sin(a*D2R),-r*Math.cos(a*D2R)).slice(0,2),o);a?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}
-  const[tx,ty]=toP(L.x,L.y,L.pw);x.strokeStyle='#0ff';x.lineWidth=2;x.beginPath();x.arc(tx,ty,5,0,7);x.stroke();
-  x.fillStyle='#000';x.fillRect(0,L.ph,c.width,34);x.fillStyle='#fff';x.font='13px sans-serif';
-  x.fillText('Odczyt: '+L.lab+' · '+new Date().toLocaleString('pl-PL'),6,L.ph+14);
-  x.fillText('cal '+JSON.stringify(L.cal.map(p=>p.map(v=>+v.toFixed(4))))+' '+L.vw+'x'+L.vh+' roi '+[L.rx,L.ry,L.rw,L.rh].join(',')+' reg '+(L.reg||'-'),6,L.ph+29);
+// saves the last (up to 3) throws, one under another: before | after, changed pixels, the point found, calibration data
+$('#snapBtn').onclick=()=>{const Ls=lastDets.slice();if(!Ls.length){setStatus('Nie ma jeszcze rzutu do zapisania');return}
+  const c=document.createElement('canvas');c.width=Math.max(...Ls.map(L=>2*L.pw));c.height=Ls.reduce((h,L)=>h+L.ph+34,0);const x=c.getContext('2d');
+  x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);let oy=0;
+  Ls.forEach((L,k)=>{const toP=(p,q,o)=>[o+(p-L.rx)*L.pw/L.rw,oy+(q-L.ry)*L.ph/L.rh];
+    for(const[a,o]of[[L.r,0],[L.g,L.pw]]){const id=x.createImageData(L.pw,L.ph);for(let i=0;i<L.pw*L.ph;i++){id.data[4*i]=a[3*i];id.data[4*i+1]=a[3*i+1];id.data[4*i+2]=a[3*i+2];id.data[4*i+3]=255}x.putImageData(id,o,oy)}
+    x.fillStyle='rgba(255,0,0,.4)';for(const i of L.pix)x.fillRect(L.pw+i%L.pw,oy+((i/L.pw)|0),1,1);
+    x.strokeStyle='rgba(255,230,0,.55)';x.lineWidth=1;for(const o of[0,L.pw])for(const r of[6.35,15.9,99,107,162,170]){x.beginPath();for(let a=0;a<=360;a+=3){const[X,Y]=toP(...apH(L.Hi,r*Math.sin(a*D2R),-r*Math.cos(a*D2R)).slice(0,2),o);a?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}
+    const[tx,ty]=toP(L.x,L.y,L.pw);x.strokeStyle='#0ff';x.lineWidth=2;x.beginPath();x.arc(tx,ty,5,0,7);x.stroke();
+    x.fillStyle='#fff';x.font='13px sans-serif';
+    x.fillText((Ls.length>1?(k+1)+'. ':'')+'Odczyt: '+L.lab+' · '+new Date(L.t).toLocaleString('pl-PL'),6,oy+L.ph+14);
+    x.fillText('cal '+JSON.stringify(L.cal.map(p=>p.map(v=>+v.toFixed(4))))+' '+L.vw+'x'+L.vh+' roi '+[L.rx,L.ry,L.rw,L.rh].join(',')+' reg '+(L.reg||'-'),6,oy+L.ph+29);
+    oy+=L.ph+34});
   c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='dartomat-rzut-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();
-    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)},'image/jpeg',.92);setStatus('Zapisano klatkę ostatniego rzutu')};
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)},'image/jpeg',.9);setStatus(Ls.length>1?'Zapisano klatki ostatnich '+Ls.length+' rzutów':'Zapisano klatkę ostatniego rzutu')};
 $('#bgBtn').onclick=()=>{if(!camOn)return;const g=grab();ref=emptyRef=g;marks=[];waitPull=false;setStatus('Tło zapisane – tarcza pusta, rzucaj!');renderPlay()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&camOn&&!wake)navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})});
 

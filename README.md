@@ -19,7 +19,9 @@ Przeglądarka daje dostęp do kamery tylko przez **https**, dlatego plik trzeba 
 Otwórz adres w Chrome (Android) lub Safari (iPhone) i zezwól na kamerę. „Dodaj do ekranu głównego” da ikonę jak w zwykłej aplikacji.
 
 ## Jak grać z kamerą
-1. Telefon na statywie, 0,5–1,5 m od tarczy, z boku lub poniżej, cała tarcza w kadrze, telefon pionowo.
+1. Telefon na statywie 0,7–1 m od tarczy, z boku (30–45°) lub poniżej, cała tarcza w kadrze i zajmująca co najmniej
+   połowę szerokości obrazu. Z daleka i na wprost lotki widać od tyłu: piórko zasłania baryłkę, a lotki blisko siebie
+   zlewają się w jedną. Po skanie aplikacja podpowie, jeśli tarcza jest za mała albo telefon stoi na wprost.
 2. **Start gry** – kamera włącza się sama. Przy pustej tarczy naciśnij **Kalibruj**: aplikacja zeskanuje tarczę
    (po czerwono-zielonych pierścieniach, pod dowolnym kątem) i pokaże siatkę z numerami. Jeśli pasuje – **Pasuje**,
    jeśli 20 jest w złym miejscu – **Obróć numery**. Jest też tryb **Ręcznie** (4 punkty).
@@ -58,5 +60,5 @@ nie pojawił się w symulacji żaden fałszywy rzut.
 - telefon nie na wprost, tylko z boku lub z dołu.
 
 **Zły odczyt?** **Cofnij** i dotknij miejsca na obrazie albo wpisz wynik z klawiatury.
-**Zapisz klatkę** zapisuje obraz ostatniego rzutu: przed/po, wykryte zmiany, znaleziony grot i dane kalibracji.
+**Zapisz klatkę** zapisuje obrazy ostatnich 3 rzutów: przed/po, wykryte zmiany, znaleziony grot, odczyt i dane kalibracji.
 Przydaje się do sprawdzenia, co poszło nie tak.
