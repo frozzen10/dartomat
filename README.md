@@ -51,8 +51,10 @@ Otwórz adres w Chrome (Android) lub Safari (iPhone) i zezwól na kamerę. „Do
    Z kalibracji wynika model kamery (w którą stronę na obrazie odstaje lotka prostopadła do tarczy).
    Aplikacja szuka linii lotki od piórka przez trzon i baryłkę. Czarny trzon na czarnym polu bywa
    niewidoczny – wtedy przeskakuje przerwę. Nowa lotka bywa częściowo schowana za piórkiem wcześniejszej:
-   aplikacja pamięta, gdzie są wcześniejsze lotki, i zasłonięty odcinek nie kończy linii. Za punkt wbicia
-   bierze koniec linii po stronie tarczy.
+   aplikacja pamięta, gdzie są wcześniejsze lotki, i zasłonięty odcinek nie kończy linii. Cienka stalowa igła
+   grotu (ok. 2 mm, do ~2,5 cm) bywa za słaba dla zwykłego progu – za baryłką jest śledzona czulszym progiem
+   w wąskim pasie wzdłuż linii lotki. Cień lotki (ciemniej, ten sam kolor pola) nie jest brany za igłę.
+   Za punkt wbicia bierze koniec linii po stronie tarczy.
    Ten punkt leży na płaszczyźnie tarczy, więc homografia daje dokładne pole i mnożnik.
 4. **Wyjęcie lotek**: aplikacja pamięta, gdzie była każda lotka z tury, i sprawdza, czy te miejsca znów wyglądają
    jak pusta tarcza.
@@ -67,6 +69,15 @@ nie pojawił się w symulacji żaden fałszywy rzut.
 - wyższa rozdzielczość: aplikacja prosi o 1080p,
 - dobre, równe światło,
 - telefon nie na wprost, tylko z boku lub z dołu.
+
+## Głos
+Aplikacja odczytuje trafienia jak sędzia: „potrójna dwudziestka”, „Ania, sto osiemdziesiąt!”, a gdy gracz ma
+zakończenie: „Rzuca Tomek. Zostało czterdzieści, podwójna dwudziestka”. Po rundzie: „Po ósmej rundzie prowadzi…”.
+Na ekranie startowym można wybrać **głos lektora** (domyślnie najlepszy polski głos w telefonie), **tempo mowy**
+i odsłuchać próbkę. Najnaturalniej brzmią głosy „online” i „rozszerzone/premium”:
+- **Android**: w Ustawieniach wyszukaj „Zamiana tekstu na mowę” (zwykle w Ułatwieniach dostępu) → silnik Google
+  → ⚙ → Zainstaluj dane głosowe → polski i wybierz głos (przeglądarka używa głosu ustawionego w telefonie),
+- **iPhone**: Ustawienia → Dostępność → Zawartość mówiona → Głosy → Polski → pobierz głos w wersji rozszerzonej.
 
 ## Zły odczyt i raport błędu
 Dotknij źle odczytanej lotki: w okienkach pod wynikiem, na planszy „Wyjmij lotki” albo w **Historii**.

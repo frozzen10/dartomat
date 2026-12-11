@@ -37,7 +37,7 @@ h2{font-size:26px;margin:26px 0 10px;line-height:1.1}
 .game b{font:700 22px/1.1 "Barlow Condensed",sans-serif}.game small{color:var(--mut)}
 .game.on,.chip.on,.tab.on,.mult button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .game.on small{color:inherit;opacity:.75}
-.opt{display:grid;gap:6px;margin-top:14px}.opt>span{font-weight:600;color:var(--mut);font-size:14px}
+.opt{display:grid;gap:6px;margin-top:14px}.vrow{display:flex;gap:8px;align-items:center}.vrow select{flex:1;min-width:0;font:inherit;font-size:15px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit}.vrow .chip{white-space:nowrap}.opt>span{font-weight:600;color:var(--mut);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border-radius:999px}
 .note{color:var(--mut);font-size:14px;margin:12px 0 0}
@@ -204,7 +204,7 @@ const val=d=>d.s*d.m;
 
 /* ---------- settings / players ---------- */
 const GAMES={x01:{n:'X01',s:'301 · 501 · 701 · 901'},cricket:{n:'Cricket',s:'15–20 i bull'},atc:{n:'Dookoła tarczy',s:'Po kolei 1 → 20 → bull'},hs:{n:'Najwięcej punktów',s:'Suma w X rundach'}};
-let cfg=Object.assign({game:'x01',start:501,in:'s',out:'d',skip:false,rounds:7,input:'cam',voice:true,replay:true},LS.get('cfg',{}));
+let cfg=Object.assign({game:'x01',start:501,in:'s',out:'d',skip:false,rounds:7,input:'cam',voice:true,replay:true,rate:1,voiceName:''},LS.get('cfg',{}));
 let players=LS.get('players',['Gracz 1','Gracz 2']);
 let G=LS.get('game',null);
 const saveG=()=>LS.set('game',G);
@@ -217,7 +217,7 @@ function renderHome(){
   if(cfg.game==='cricket')o='<p class="note">Klasyczny cricket: zamknij 15–20 i bull, punktuj na polach, których rywale jeszcze nie zamknęli.</p>';
   if(cfg.game==='atc')o=`<div class="opt"><span>Podwójne i potrójne przeskakują cele</span>${chips('skip',[[false,'Nie'],[true,'Tak']])}</div>`;
   if(cfg.game==='hs')o=`<div class="opt"><span>Liczba rund</span>${chips('rounds',[[5,'5'],[7,'7'],[10,'10'],[15,'15']])}</div>`;
-  o+=`<div class="opt"><span>Odczyt wyników</span>${chips('input',[['cam','Kamera (automatycznie)'],['kb','Klawiatura']])}</div><div class="opt"><span>Komunikaty głosowe</span>${chips('voice',[[true,'Włączone'],[false,'Wyłączone']])}</div><div class="opt"><span>Powtórki rzutów (kamera)</span>${chips('replay',[[true,'Włączone'],[false,'Wyłączone']])}</div>`;
+  o+=`<div class="opt"><span>Odczyt wyników</span>${chips('input',[['cam','Kamera (automatycznie)'],['kb','Klawiatura']])}</div><div class="opt"><span>Komunikaty głosowe</span>${chips('voice',[[true,'Włączone'],[false,'Wyłączone']])}</div>${cfg.voice?voiceOpts():''}<div class="opt"><span>Powtórki rzutów (kamera)</span>${chips('replay',[[true,'Włączone'],[false,'Wyłączone']])}</div>`;
   $('#opts').innerHTML=o+`<p class="note"><a href="#" id="rulesLink">Zasady gry ${GAMES[cfg.game].n}</a></p>`;
   $('#plist').innerHTML=players.length?players.map((p,i)=>`<li><i>${i+1}</i><span>${esc(p)}</span><button type="button" data-up="${i}" aria-label="Przesuń wyżej" ${i?'':'disabled'}>↑</button><button type="button" data-del="${i}" aria-label="Usuń gracza">×</button></li>`).join(''):'<li><span style="color:var(--mut);font-weight:400">Dodaj co najmniej jednego gracza</span></li>';
   $('#startBtn').disabled=!players.length;
@@ -225,7 +225,8 @@ function renderHome(){
   LS.set('cfg',cfg);LS.set('players',players);
 }
 $('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(b){cfg.game=b.dataset.g;renderHome()}};
-$('#opts').onclick=e=>{const b=e.target.closest('[data-k]');if(b){cfg[b.dataset.k]=JSON.parse(b.dataset.v);renderHome()}if(e.target.id==='rulesLink'){e.preventDefault();showRules(cfg.game)}};
+$('#opts').onclick=e=>{const b=e.target.closest('[data-k]');if(b){cfg[b.dataset.k]=JSON.parse(b.dataset.v);renderHome();if(b.dataset.k==='rate')voiceTest()}
+  if(e.target.id==='voiceTest')voiceTest();if(e.target.id==='rulesLink'){e.preventDefault();showRules(cfg.game)}};
 $('#addForm').onsubmit=e=>{e.preventDefault();const n=$('#pname').value.trim();if(!n||players.length>=8)return;players.push(n);$('#pname').value='';renderHome()};
 $('#plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.del){players.splice(+b.dataset.del,1)}else if(b.dataset.up){const i=+b.dataset.up;[players[i-1],players[i]]=[players[i],players[i-1]]}renderHome()};
 $('#startBtn').onclick=()=>{G={game:cfg.game,opts:{...cfg},players:[...players],log:[]};saveG();speak('');openPlay()};
@@ -313,20 +314,48 @@ function openPlay(){$('#home').hidden=true;$('#play').hidden=false;$('#actions')
 let bTimer=null;
 function banner(t,sub,ms){clearTimeout(bTimer);const b=$('#banner');b.innerHTML=`<b>${t}</b>${sub?`<span>${sub}</span>`:''}`;b.hidden=false;if(ms)bTimer=setTimeout(()=>{b.hidden=true},ms)}
 function hideBanner(){clearTimeout(bTimer);$('#banner').hidden=true}
-function speak(t){if(!cfg.voice||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';u.rate=1.05;if(!t)u.volume=0;speechSynthesis.speak(u)}catch(e){}}
-const sayDart=d=>!d.m?'pudło':d.s===25?(d.m===2?'bull':'dwadzieścia pięć'):(['','','podwójna ','potrójna '][d.m]+d.s);
+// the phone's Polish voices; the best one is taken unless the player picked one (network and "enhanced/natural" voices
+// sound far more natural than the basic built-in ones)
+const vBad=new Set();
+function plVoices(){try{return speechSynthesis.getVoices().filter(v=>/^pl([-_]|$)/i.test(v.lang))}catch(e){return[]}}
+const vScore=v=>{const s=v.name+' '+v.voiceURI;return(/natural|neural|premium|enhanced|wavenet|studio|siri/i.test(s)?4:0)+(/network|online/i.test(s)?2:0)+(/google/i.test(v.name)?2:0)+(v.localService===false?1:0)+(v.default?.5:0)-(/compact|eloquence/i.test(s)?1:0)};
+function pickVoice(){const vs=plVoices().filter(v=>!vBad.has(v.name));if(!vs.length)return null;return(cfg.voiceName&&vs.find(v=>v.name===cfg.voiceName))||vs.sort((a,b)=>vScore(b)-vScore(a))[0]}
+function speak(t){if(!cfg.voice||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t),v=pickVoice();u.lang=v?v.lang:'pl-PL';if(v)u.voice=v;u.rate=cfg.rate||1;if(!t)u.volume=0;
+  // a network voice cannot speak without internet: use one of the phone's own voices then
+  u.onerror=e=>{if(t&&v&&!v.localService&&!/interrupted|canceled/.test(e&&e.error||'')){vBad.add(v.name);speak(t)}};speechSynthesis.speak(u)}catch(e){}}
+// the list of voices often arrives a moment after the page loads: refresh the start screen then (not while the list is open)
+let vPend=false;
+if(window.speechSynthesis&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',()=>{if($('#home').hidden)return;if(document.activeElement?.id==='voiceSel')vPend=true;else renderHome()});
+function voiceOpts(){const vs=plVoices();
+  return`<div class="opt"><span>Głos lektora</span><div class="vrow"><select id="voiceSel" aria-label="Głos lektora"><option value="">Automatycznie (najlepszy)</option>${vs.map(v=>`<option value="${esc(v.name)}"${cfg.voiceName===v.name?' selected':''}>${esc(v.name)}${v.localService===false?' (online)':''}</option>`).join('')}</select><button type="button" class="chip" id="voiceTest">▶ Posłuchaj</button></div>`+
+    `${vs.length>1?'':'<small class="note">Więcej głosów (także naturalniejszych) można doinstalować w ustawieniach telefonu – patrz Zasady → Jak ustawić kamerę.</small>'}</div><div class="opt"><span>Tempo mowy</span>${chips('rate',[[.9,'Wolniej'],[1,'Normalnie'],[1.15,'Szybciej']])}</div>`}
+function voiceTest(){if(!window.speechSynthesis)return;speechSynthesis.cancel();const a=players[0]||'Ania',b=players[1]||players[0]||'Tomek';
+  speak(`${a}, sto osiemdziesiąt! Rzuca ${b}. Zostało czterdzieści, podwójna dwudziestka.`)}
+$('#opts').addEventListener('change',e=>{if(e.target.id==='voiceSel'){cfg.voiceName=e.target.value;LS.set('cfg',cfg);voiceTest()}});
+$('#opts').addEventListener('focusout',e=>{if(vPend&&e.target.id==='voiceSel'){vPend=false;setTimeout(()=>{if(!$('#home').hidden)renderHome()},0)}});
+const NOUN=['','jedynka','dwójka','trójka','czwórka','piątka','szóstka','siódemka','ósemka','dziewiątka','dziesiątka','jedenastka','dwunastka','trzynastka','czternastka','piętnastka','szesnastka','siedemnastka','osiemnastka','dziewiętnastka','dwudziestka'];
+const sayDart=d=>!d.m?'pudło':d.s===25?(d.m===2?'bull':'dwadzieścia pięć'):d.m===1?String(d.s):(d.m===2?'podwójna ':'potrójna ')+NOUN[d.s];
+// "po ósmej rundzie"
+const ORDF=['','pierwszej','drugiej','trzeciej','czwartej','piątej','szóstej','siódmej','ósmej','dziewiątej','dziesiątej','jedenastej','dwunastej','trzynastej','czternastej','piętnastej','szesnastej','siedemnastej','osiemnastej','dziewiętnastej','dwudziestej'];
+const ordF=n=>n<=20?ORDF[n]:n<60&&n%10?['','','dwudziestej','trzydziestej','czterdziestej','pięćdziesiątej'][(n/10)|0]+' '+ORDF[n%10]:n<60?['','','dwudziestej','trzydziestej','czterdziestej','pięćdziesiątej'][n/10]:String(n);
+// what the caller says when a player steps up: in X01 on a finish also what is left and the way out
+function turnCall(S){const p=S.P[S.cur];let t='Rzuca '+p.name+'.';
+  if(G.game==='x01'&&p.in&&p.rem<=170&&p.rem>1){t+=' Zostało '+p.rem;const c=G.opts.out!=='s'&&checkout(p.rem,3);t+=c?', '+c.map(sayDart).join(', ')+'.':'.'}
+  else if(G.game==='atc')t+=' Cel: '+(p.t<=20?p.t:'bull')+'.';
+  return t}
 function turnEnded(S){const l=S.last;if(!l)return;const lp=S.P[l.p],nx=S.P[S.cur],pts=l.darts.reduce((a,d)=>a+val(d),0);
   const head=esc(lp.name)+': '+(l.bust?'FURA':pts+' pkt'),rs=roundEnd(S)?roundSummary(S):null;
   if(camOn&&calibrated){pullHTML(S,rs);camMode()}
   else banner(head,(rs?esc(rs.show)+'<br>':'')+'Następny: <b style="display:inline;font-size:inherit;color:#fff">'+esc(nx.name)+'</b>',rs?4200:2200);
-  speak(lp.name+', '+(l.bust?'fura':pts)+'. '+(rs?rs.say+' ':'')+'Następny: '+nx.name)}
+  // with the camera the next player is called when the darts are out of the board
+  speak(lp.name+', '+(l.bust?'fura!':pts===180?'sto osiemdziesiąt!':pts+'.')+(rs?' '+rs.say:'')+(camOn&&calibrated?'':' '+turnCall(S)))}
 // the round is over when the last player in the order has just finished a turn
 const roundEnd=S=>!S.over&&S.T.length>0&&S.T[S.T.length-1].p===G.players.length-1&&S.cur===0;
 function pullHTML(S,rs){const t=S.T[S.T.length-1];if(!t)return;const lp=S.P[t.p],nx=S.P[S.cur],ds=G.log.slice(t.a,t.b+1),pts=ds.reduce((a,d)=>a+val(d),0),hasClip=ds.some(d=>d.id&&clips.has(d.id));
   $('#pull').innerHTML=`<b>${esc(lp.name)}: ${t.bust?'FURA':pts+' pkt'}</b>${rs?`<span class="rs">${esc(rs.show)}</span>`:''}<span>Następny: <em>${esc(nx.name)}</em></span><span>Wyjmij lotki z tarczy</span>`+
     `<div class="pd">${ds.map((d,k)=>`<button type="button" data-dart="${t.a+k}" aria-label="Lotka ${k+1}: ${lab(d)} – dotknij, aby poprawić">${lab(d)}</button>`).join('')}</div>`+
     `<div class="pb">${hasClip?`<button type="button" class="alt" data-rpt="${t.a}">▶ Powtórka</button>`:''}<button type="button" id="pulledBtn">Lotki wyjęte</button></div>`}
-function boardClear(){camMode();const S=compute();if(S.over)return;const p=S.P[S.cur];setStatus('Tarcza pusta – rzuca '+p.name);if(camOn&&calibrated)speak('Rzuca '+p.name);else banner(esc(p.name),'Rzucaj!',1600)}
+function boardClear(){camMode();const S=compute();if(S.over)return;const p=S.P[S.cur];setStatus('Tarcza pusta – rzuca '+p.name);if(camOn&&calibrated)speak(turnCall(S));else banner(esc(p.name),'Rzucaj!',1600)}
 function piecesOut(){waitPull=false;marks=[];if(camOn&&calibrated){ref=grab();if(!emptyRef)emptyRef=ref}boardClear();renderPlay()}
 function camMode(){const w=$('#camwrap'),th=camOn&&calibrated&&!calState;w.classList.toggle('tall',!!calState);w.classList.toggle('throw',th);
   $('#pull').hidden=!(th&&waitPull&&!compute().over);document.body.classList.toggle('cam',tab==='cam'&&!$('#play').hidden);setTimeout(layoutCam,300)}
@@ -339,7 +368,7 @@ function addDart(d,pt,src){const S0=compute();if(S0.over)return;
   const e={s:d.s,m:d.m,src:src||'kb'};if(pt&&pt.id)e.id=pt.id;G.log.push(e);saveG();if(pt)marks.push({x:pt.x,y:pt.y,l:lab(d),pix:pt.pix,rgb:pt.rgb,li:G.log.length-1});
   const S=compute();if(pt)speak(sayDart(d));setTimeout(camMode,0);syncHistory(S);
   if(!S.turn.length&&!S.over){if(camOn){waitPull=true;setStatus('Tura zakończona – wyjmij lotki z tarczy')}turnEnded(S)}
-  if(S.over){hideBanner();speak('Wygrywa '+S.over.w.map(i=>S.P[i].name).join(' i '))}
+  if(S.over){hideBanner();const w=S.over.w.map(i=>S.P[i].name).join(' i ');speak((S.over.w.length>1?'Remis! '+w:'Koniec gry! Wygrywa '+w)+'. Gratulacje!')}
   try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
   $('#now').classList.remove('flash');void $('#now').offsetWidth;$('#now').classList.add('flash');
   renderPlay(S)}
@@ -368,7 +397,7 @@ const RULES={
  atc:['Dookoła tarczy',['Trafiaj kolejno 1, 2, 3 … 20, a na koniec bull (zielony lub środek).','Liczy się tylko trafienie w bieżący cel, w dowolny pierścień.','Z opcją „przeskakują” podwójne przesuwa o 2 cele, potrójne o 3.','Wygrywa pierwszy, kto trafi bull. Licznik pokazuje, ile lotek zużyto.']],
  hs:['Najwięcej punktów',['Gra trwa ustaloną liczbę rund po 3 lotki.','Każda lotka dodaje swoją wartość, bez fur i bez wymogów wejścia czy wyjścia.','Po ostatniej rundzie wygrywa najwyższa suma. Przy remisie – dogrywka po jednej lotce.']],
  board:['Punktacja tarczy',['Wąski zewnętrzny pierścień = podwójne (×2), wąski wewnętrzny = potrójne (×3), szerokie pola = wartość pola.','Zielony pierścień wokół środka = 25, czerwony środek (bull) = 50 i liczy się jako podwójne.','Lotka, która odpadła lub wbiła się poza pierścień podwójnych, to pudło (0).']],
- cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,7–1 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Z daleka i na wprost lotki widać od tyłu: piórko zasłania baryłkę, a lotki blisko siebie zlewają się w jedną. Lotki mają być widoczne z profilu, a cała tarcza w kadrze – im większa tarcza na obrazie, tym dokładniejszy odczyt (zbliż telefon, zostaw tylko mały margines). Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza, a po każdej rundzie także kto prowadzi i ile brakuje mu do wygranej. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Aplikacja szuka całej linii lotki (piórko → trzon → baryłka) i bierze jej koniec przy tarczy jako punkt wbicia, więc kąt ustawienia telefonu i pochylenie lotki nie przeszkadzają. Na samej granicy pól możliwa jest pomyłka.','<b>Zły odczyt:</b> dotknij tej lotki – w okienkach pod wynikiem, na planszy „Wyjmij lotki” albo w „Historii” – i wybierz właściwe pole albo „Wskaż miejsce wbicia na obrazie”. Wynik i tury przeliczą się same.','Każda poprawka odczytu z kamery zapisuje <b>raport błędu</b>: jedno zdjęcie JPG z obrazem lotki przed i po rzucie, wykrytymi zmianami i danymi odczytu. Przycisk „Błędy odczytu” → „Udostępnij wszystkie” wysyła raporty – najlepiej do rozmowy z Claude albo mailem (komunikatory zmniejszają zdjęcia i gubią zapisane w nich dane). Dzięki nim można poprawić detekcję.','<b>▶ Powtórka</b> na planszy „Wyjmij lotki” (i po dotknięciu lotki) pokazuje rzut w zwolnionym tempie z przybliżeniem na punkt wbicia. Powtórki można wyłączyć na ekranie startowym.','<b>Historia</b> w trakcie gry pokazuje wszystkie rundy i lotki graczy (tu też można poprawić odczyt). Skończone gry trafiają do „Historii gier” na ekranie startowym.','„Zapisz klatkę” zapisuje obrazy ostatnich 3 rzutów (przed/po i znaleziony grot).','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.']]};
+ cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,7–1 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Z daleka i na wprost lotki widać od tyłu: piórko zasłania baryłkę, a lotki blisko siebie zlewają się w jedną. Lotki mają być widoczne z profilu, a cała tarcza w kadrze – im większa tarcza na obrazie, tym dokładniejszy odczyt (zbliż telefon, zostaw tylko mały margines). Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza, a po każdej rundzie także kto prowadzi i ile brakuje mu do wygranej. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Aplikacja szuka całej linii lotki (piórko → trzon → baryłka) i bierze jej koniec przy tarczy jako punkt wbicia, więc kąt ustawienia telefonu i pochylenie lotki nie przeszkadzają. Na samej granicy pól możliwa jest pomyłka.','<b>Zły odczyt:</b> dotknij tej lotki – w okienkach pod wynikiem, na planszy „Wyjmij lotki” albo w „Historii” – i wybierz właściwe pole albo „Wskaż miejsce wbicia na obrazie”. Wynik i tury przeliczą się same.','Każda poprawka odczytu z kamery zapisuje <b>raport błędu</b>: jedno zdjęcie JPG z obrazem lotki przed i po rzucie, wykrytymi zmianami i danymi odczytu. Przycisk „Błędy odczytu” → „Udostępnij wszystkie” wysyła raporty – najlepiej do rozmowy z Claude albo mailem (komunikatory zmniejszają zdjęcia i gubią zapisane w nich dane). Dzięki nim można poprawić detekcję.','<b>▶ Powtórka</b> na planszy „Wyjmij lotki” (i po dotknięciu lotki) pokazuje rzut w zwolnionym tempie z przybliżeniem na punkt wbicia. Powtórki można wyłączyć na ekranie startowym.','<b>Historia</b> w trakcie gry pokazuje wszystkie rundy i lotki graczy (tu też można poprawić odczyt). Skończone gry trafiają do „Historii gier” na ekranie startowym.','„Zapisz klatkę” zapisuje obrazy ostatnich 3 rzutów (przed/po i znaleziony grot).','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.','<b>Głos lektora:</b> na ekranie startowym wybierz głos i tempo mowy (▶ Posłuchaj). Najnaturalniej brzmią głosy „online” oraz „rozszerzone/premium”. <b>Android:</b> w Ustawieniach wyszukaj „Zamiana tekstu na mowę” (zwykle w Ułatwieniach dostępu), wybierz silnik Google → ⚙ → Zainstaluj dane głosowe → polski i wybierz głos – przeglądarka używa głosu ustawionego w telefonie. <b>iPhone:</b> Ustawienia → Dostępność → Zawartość mówiona → Głosy → Polski – pobierz głos w wersji rozszerzonej (nie każdy głos jest dostępny dla przeglądarki).']]};
 function showRules(k){const keys=['x01','cricket','atc','hs','board','cam'];k=k||cfg.game;
   openSheet(`<div class="shead"><h2>Zasady</h2><button type="button" data-close>Zamknij</button></div><div class="chips">${keys.map(x=>`<button type="button" class="chip${x===k?' on':''}" data-rule="${x}">${RULES[x][0]}</button>`).join('')}</div><h3>${RULES[k][0]}</h3><ul>${RULES[k][1].map(l=>`<li>${l}</li>`).join('')}</ul>`)}
 function openSheet(h){$('#sheetBody').innerHTML=h;$('#sheet').hidden=false}
@@ -479,8 +508,13 @@ function gains(g,r,mk,n){const step=Math.max(1,Math.floor(n/9000)),idx=[];for(le
 const cv=(a,i,c,k)=>a[3*i+c]*k[c][0]+k[c][1];
 const dfk=(a,b,i,k)=>(Math.abs(cv(a,i,0,k)-b[3*i])+Math.abs(cv(a,i,1,k)-b[3*i+1])+Math.abs(cv(a,i,2,k)-b[3*i+2]))/2;
 // a shadow darkens all channels by about the same factor; a dart changes colour
-function isShadow(a,b,i,k){const q0=cv(a,i,0,k)/Math.max(10,b[3*i]),q1=cv(a,i,1,k)/Math.max(10,b[3*i+1]),q2=cv(a,i,2,k)/Math.max(10,b[3*i+2]),mx=Math.max(q0,q1,q2),mn=Math.min(q0,q1,q2),me=(q0+q1+q2)/3;
-  return me<.94&&me>.3&&mx<mn*1.16}
+// a steel needle over a light field darkens it like a shadow, but greys it too; a shadow keeps (or deepens) the colour
+const satOf=(r,g,b)=>(Math.max(r,g,b)-Math.min(r,g,b))/Math.max(20,r,g,b);
+const grayer=(a,b,i,k)=>satOf(cv(a,i,0,k),cv(a,i,1,k),cv(a,i,2,k))<satOf(b[3*i],b[3*i+1],b[3*i+2])-.035;
+// over a black field the steel needle is lighter, never darker: a darker spot there is a shadow (too dark to tell by its colour)
+const darker=(a,b,i,k)=>{const lb=(b[3*i]+b[3*i+1]+b[3*i+2])/3;return lb<60&&(cv(a,i,0,k)+cv(a,i,1,k)+cv(a,i,2,k))/3<lb-3};
+function isShadow(a,b,i,k,tol=1.16){const q0=cv(a,i,0,k)/Math.max(10,b[3*i]),q1=cv(a,i,1,k)/Math.max(10,b[3*i+1]),q2=cv(a,i,2,k)/Math.max(10,b[3*i+2]),mx=Math.max(q0,q1,q2),mn=Math.min(q0,q1,q2),me=(q0+q1+q2)/3;
+  return me<.94&&me>.3&&mx<mn*tol}
 const df=(a,b,i)=>(Math.abs(a[3*i]-b[3*i])+Math.abs(a[3*i+1]-b[3*i+1])+Math.abs(a[3*i+2]-b[3*i+2]))/2;
 const tMot=()=>10+(10-sens())*1.5,tDiff=()=>14+(10-sens())*2.5,minA=()=>Math.max(6,(30+(10-sens())*6)*pxmm*pxmm);
 function tick(){if(!camOn||!video.videoWidth)return;const gL=grabL();
@@ -541,6 +575,7 @@ function edgesOf(r){if(r.GM)return r.GM;const n=pw*ph,e=new Float32Array(n),M=ne
   for(let y=1;y<ph-1;y++)for(let x=1;x<pw-1;x++){const i=y*pw+x;e[i]=Math.max(d3(i+1,i-1),d3(i+pw,i-pw))}
   for(let y=1;y<ph-1;y++)for(let x=1;x<pw-1;x++){const i=y*pw+x;M[i]=Math.max(e[i],e[i-1],e[i+1],e[i-pw],e[i+pw],e[i-pw-1],e[i-pw+1],e[i+pw-1],e[i+pw+1])}
   return r.GM=M}
+let CH=null;// the last comparison (per-pixel change, frames, gains, threshold) for the needle search
 function changed(g,r,T){const k=gains(g,r,mask,pw*ph),M=edgesOf(r),n=pw*ph,D=new Float32Array(n),bin=new Uint8Array(n),sol=new Uint8Array(n);let cnt=0;
   for(let i=0;i<n;i++)if(wide[i])D[i]=dfk(g,r,i,k);
   // how strongly did the board's edges change in this frame (sharpness change after a refocus, leftover sub-pixel
@@ -552,7 +587,7 @@ function changed(g,r,T){const k=gains(g,r,mask,pw*ph),M=edgesOf(r),n=pw*ph,D=new
   // next to another one changes mostly the old flight's edges); after a refocus only changes away from edges count.
   const any=ce<.02;
   for(let i=0;i<n;i++)if(wide[i]&&D[i]>T+ce*M[i]&&!isShadow(g,r,i,k)){bin[i]=1;if(any||M[i]<20){sol[i]=1;if(mask[i])cnt++}}
-  return{bin,sol,cnt,k,ce}}
+  CH={D,g,r,k,T};return{bin,sol,cnt,k,ce}}
 // pixels of a blob whose 4 neighbours are in the blob too: edge flicker gives 1–2 px thin lines, a dart (flight, barrel) is thicker
 function core(c){const m=new Uint8Array(pw*ph);for(const i of c)m[i]=1;let n=0;for(const i of c){const x=i%pw;if(x>0&&x<pw-1&&m[i-1]&&m[i+1]&&m[i-pw]&&m[i+pw])n++}return n}
 function analyze(g,forced){if(calMode||!calibrated||!Hm||!ref){ref=g;return}
@@ -662,16 +697,30 @@ function tipOf(c,bin,sol){sol=sol||bin;const P=pca(c),D=dUnit(P.mx,P.my);
     const oc=new Uint16Array(nb),put=(x,y)=>{const t=x*ex+y*ey;if(t>=0&&t<nb&&Math.abs(-x*ey+y*ex)<=hw)oc[Math.floor(t)]++};
     for(let m=0;m<N;m++)put(X[m],Y[m]);for(let m=0;m<XB.length;m++)put(XB[m],YB[m]);
     const lim=last+Math.max(3,4*pxmm);for(let b=Math.floor(last),g=0;b<nb&&b<lim&&g<=2;b++){if(oc[b]){last=b+1;g=0}else g++}}
+  // 4. the needle of the point (steel, ~2 mm thick, up to ~25 mm long) continues the barrel in a straight line and is often too
+  //    faint for the threshold: follow it with a lower one in a narrow corridor along the line. Shadows (darker, same
+  //    colour – the shadow of the dart often continues the line beyond the point) and the edges of the fields do not count;
+  //    over a light field the needle darkens it like a shadow, but it also makes it greyer; over a black field it is lighter.
+  //    One weak bin may be missing.
+  let ext=0,qc=0;
+  if(CH&&last>=rmin&&cnt>=minN){const{D:Dd,g:G1,r:R1,k:K1,T:T1}=CH,M=edgesOf(R1),tw=.45*T1,lim=Math.min(nb,last+Math.max(4,25*pxmm));
+    let qn=0;for(let m=0;m<N;m++){const t=X[m]*ex+Y[m]*ey;if(t>last-4&&t<=last+.5){const q=-X[m]*ey+Y[m]*ex;if(Math.abs(q)<=hw){qc+=q;qn++}}}qc=qn?qc/qn:0;
+    let end=last,miss=0;
+    for(let b=Math.floor(last);b<lim;b++){let best=0;
+      for(let dq=-1;dq<=1.01;dq+=.5){const q=qc+dq,x=Math.round(Sx+ex*(b+.5)-ey*q),y=Math.round(Sy+ey*(b+.5)+ex*q);if(x<0||y<0||x>=pw||y>=ph)continue;
+        const i=y*pw+x,v=Dd[i]-.1*M[i];if(v>best&&(!isShadow(G1,R1,i,K1,1.3)||grayer(G1,R1,i,K1))&&!darker(G1,R1,i,K1))best=v}
+      if(best>=tw){end=b+1;miss=0}else if(++miss>1)break}
+    ext=end-last;last=end}
   let tx,ty;
   if(cnt<Math.max(3,minN)||last<rmin){// barrel not visible: use the typical distance flight→point learned so far
     tx=Sx-D.ux*tipK*l;ty=Sy-D.uy*tipK*l}
   else{let ss=0,sn=0;const nr=(x,y)=>{const t=x*ex+y*ey;if(t>last-2.5&&t<=last+.5){const q=-x*ey+y*ex;if(Math.abs(q)<=hw){ss+=q;sn++}}};
     for(let m=0;m<N;m++)nr(X[m],Y[m]);for(let m=0;m<XB.length;m++)nr(XB[m],YB[m]);
-    const q=sn?ss/sn:0,tt=last-.5;tx=Sx+ex*tt-ey*q;ty=Sy+ey*tt+ex*q;
+    const q=ext>0?qc:sn?ss/sn:0,tt=last-.5;tx=Sx+ex*tt-ey*q;ty=Sy+ey*tt+ex*q;
     if(sg*sD>0){tipHist.push(last/l);if(tipHist.length>9)tipHist.shift();const h=[...tipHist].sort((a,b)=>a-b);if(h.length>=2)tipK=Math.min(2.2,Math.max(.6,h[h.length>>1]))}}
   const f1=v=>+v.toFixed(1),f3=v=>+v.toFixed(3),arr=a=>Array.from(a);
   return{pt:p2v(tx,ty),pix:[...pix],dbg:{S:[f1(Sx),f1(Sy)],R:f1(R),l:f1(l),hw:f1(hw),gapMax:f1(gapMax),minN,rmin:f1(rmin),u:[f3(ux),f3(uy)],D:[f3(D.ux),f3(D.uy)],sg,aP,aM,last:f1(last),cnt,N,NB:XB.length,
-    sD:f3(sD),sM:f3(sM),str:f3(str),tipK:f3(tipK),dev:Math.round(maxDev),tip:[f1(tx),f1(ty)],occ:arr(sg>0?occP:occM),occO:arr(sg>0?occM:occP),ob:arr(sg>0?obP:obM)}}}
+    sD:f3(sD),sM:f3(sM),str:f3(str),tipK:f3(tipK),dev:Math.round(maxDev),ext,qc:f1(qc),tip:[f1(tx),f1(ty)],occ:arr(sg>0?occP:occM),occO:arr(sg>0?occM:occP),ob:arr(sg>0?obP:obM)}}}
 
 function draw(){const W=ov.width,H=ov.height,lw=Math.max(1,1.6/scale);octx.clearRect(0,0,W,H);
   const vis=calMode||calState==='confirm';
@@ -711,7 +760,7 @@ async function scan(){if(!camOn)return;calibrated=false;calMode=false;Hm=Hi=null
   try{calib=refineCal(r.pts)}catch(e){calib=r.pts}updH();zoom=true;$('#viewBtn').textContent='Cały obraz';setCal('confirm');setStatus('Sprawdź siatkę na obrazie')}
 function confirmCal(f,silent){calFit=f;calibrated=true;calMode=false;LS.set('calib',calib);bad=0;chk=0;ref=emptyRef=prevL=null;marks=[];waitPull=false;setCal('');
   const S=compute(),p=S.P[S.cur];setStatus((silent?'Tarcza na miejscu – ':'Skalibrowano – ')+'rzuca '+p.name);
-  camMode();window.scrollTo(0,0);if(!S.over)speak('Rzuca '+p.name)}
+  camMode();window.scrollTo(0,0);if(!S.over)speak(turnCall(S))}
 function moved(){calibrated=false;bad=0;setCal('moved');speak('Telefon się przesunął. Skalibruj ponownie.');setStatus('Telefon się przesunął – skalibruj ponownie')}
 function rotate(){if(!Hi)return;const a=36*D2R;calib=DST.map(([u,v])=>{const[x,y]=apH(Hi,u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a));return[x/vw,y/vh]});updH();draw()}
 $('#calBox').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
@@ -991,21 +1040,21 @@ function gameDetail(id){const e=LS.get('history',[]).find(x=>x.id===id);if(!e)re
   withGame(asGame(e),()=>{const S=compute();openSheet(`<div class="shead"><h2>${gameName(e)}</h2><button type="button" data-games>Wróć</button></div><p>${new Date(e.t).toLocaleString('pl-PL')} · wygrywa <b>${esc(e.w.map(i=>e.players[i]).join(' i '))}</b></p>
     ${statsHTML(S)}${roundsHTML(S,false)}<div class="row" style="margin-top:16px"><button type="button" data-gdel="${e.id}">Usuń z historii</button><button type="button" data-close>Zamknij</button></div>`)})}
 // spoken and shown after every full round: who leads and how much is missing to win
-function roundSummary(S){const P=S.P,n=P.length,r=S.round-1,g=G.game,names=a=>a.map(q=>q.name).join(' i '),pk=v=>v+' '+pl(v,'punkt','punkty','punktów');
+function roundSummary(S){const P=S.P,n=P.length,r=S.round-1,g=G.game,names=a=>a.map(q=>q.name).join(' i '),pk=v=>v+' '+pl(v,'punkt','punkty','punktów'),R=`Po ${ordF(r)} rundzie`;
   if(g==='x01'){const s=[...P].sort((a,b)=>a.rem-b.rem),top=s.filter(q=>q.rem===s[0].rem);
-    if(n===1)return{say:`Koniec rundy ${r}. Do końca ${s[0].rem}.`,show:`Runda ${r} · do końca ${s[0].rem}`};
-    const head=top.length>1?`Remis na prowadzeniu: ${names(top)}, po ${s[0].rem} do końca.`:`Prowadzi ${s[0].name}, do wygranej brakuje ${s[0].rem}.`;
-    return{say:`Koniec rundy ${r}. ${head} ${n<=4?s.slice(top.length).map(q=>q.name+': '+q.rem+'.').join(' '):''}`.trim(),show:`Po rundzie ${r} prowadzi ${names(top)} · do wygranej ${s[0].rem}`}}
+    if(n===1)return{say:`${R} zostało ${s[0].rem}.`,show:`Runda ${r} · do końca ${s[0].rem}`};
+    const head=top.length>1?`${R} remis: ${names(top)}, po ${s[0].rem} do końca.`:`${R} prowadzi ${s[0].name}, zostało ${s[0].rem}.`;
+    return{say:`${head} ${n<=4?s.slice(top.length).map(q=>q.name+' – '+q.rem+'.').join(' '):''}`.trim(),show:`Po rundzie ${r} prowadzi ${names(top)} · do wygranej ${s[0].rem}`}}
   if(g==='cricket'){const cl=q=>CR.filter(k=>q.marks[k]>=3).length,s=[...P].sort((a,b)=>b.pts-a.pts||cl(b)-cl(a)),top=s.filter(q=>q.pts===s[0].pts&&cl(q)===cl(s[0])),open=CR.filter(k=>s[0].marks[k]<3).map(k=>k===25?'bull':k);
     const ot=open.length?`Do zamknięcia: ${open.join(', ')}.`:'Wszystko zamknięte.';
-    const head=n===1?pk(s[0].pts)+'.':top.length>1?`Remis: ${names(top)}, po ${pk(s[0].pts)}.`:`Prowadzi ${s[0].name}, ${pk(s[0].pts)}.`;
-    return{say:`Koniec rundy ${r}. ${head} ${ot}`,show:`Po rundzie ${r}: ${n>1?'prowadzi '+names(top)+' · ':''}${s[0].pts} pkt · do zamknięcia: ${open.join(', ')||'nic'}`}}
+    const head=n===1?`${R} – ${pk(s[0].pts)}.`:top.length>1?`${R} remis: ${names(top)}, po ${pk(s[0].pts)}.`:`${R} prowadzi ${s[0].name}, ${pk(s[0].pts)}.`;
+    return{say:`${head} ${ot}`,show:`Po rundzie ${r}: ${n>1?'prowadzi '+names(top)+' · ':''}${s[0].pts} pkt · do zamknięcia: ${open.join(', ')||'nic'}`}}
   if(g==='atc'){const left=q=>q.t<=20?22-q.t:1,s=[...P].sort((a,b)=>left(a)-left(b)),top=s.filter(q=>left(q)===left(s[0])),L=left(s[0]),tg=s[0].t<=20?s[0].t:'bull',lt=`${L} ${pl(L,'cel','cele','celów')}`;
-    const head=n===1?`Cel ${tg}, do końca ${lt}.`:top.length>1?`Remis: ${names(top)}, cel ${tg}.`:`Prowadzi ${s[0].name}, cel ${tg}. Do wygranej ${lt}.`;
-    return{say:`Koniec rundy ${r}. ${head}`,show:`Po rundzie ${r}: ${n>1?'prowadzi '+names(top)+' · ':''}cel ${tg} · do wygranej ${lt}`}}
+    const head=n===1?`${R} cel ${tg}, do końca ${lt}.`:top.length>1?`${R} remis: ${names(top)}, cel ${tg}.`:`${R} prowadzi ${s[0].name}, cel ${tg}. Do wygranej ${lt}.`;
+    return{say:head,show:`Po rundzie ${r}: ${n>1?'prowadzi '+names(top)+' · ':''}cel ${tg} · do wygranej ${lt}`}}
   const s=[...P].sort((a,b)=>b.pts-a.pts),top=s.filter(q=>q.pts===s[0].pts),left=G.opts.rounds-r,lt=left>0?`${pl(left,'Została','Zostały','Zostało')} ${left} ${pl(left,'runda','rundy','rund')}.`:'';
-  const head=n===1?pk(s[0].pts)+'.':top.length>1?`Remis: ${names(top)}, po ${pk(s[0].pts)}.`:`Prowadzi ${s[0].name}, ${pk(s[0].pts)}, przewaga ${s[0].pts-s[1].pts}.`;
-  return{say:`Koniec rundy ${r}. ${head} ${lt}`.trim(),show:`Po rundzie ${r}: ${n>1?'prowadzi '+names(top)+' · ':''}${s[0].pts} pkt${n>1&&top.length===1?' · przewaga '+(s[0].pts-s[1].pts):''} · ${lt.replace('.','').toLowerCase()}`}}
+  const head=n===1?`${R} – ${pk(s[0].pts)}.`:top.length>1?`${R} remis: ${names(top)}, po ${pk(s[0].pts)}.`:`${R} prowadzi ${s[0].name}, ${pk(s[0].pts)}, przewaga ${s[0].pts-s[1].pts}.`;
+  return{say:`${head} ${lt}`.trim(),show:`Po rundzie ${r}: ${n>1?'prowadzi '+names(top)+' · ':''}${s[0].pts} pkt${n>1&&top.length===1?' · przewaga '+(s[0].pts-s[1].pts):''} · ${lt.replace('.','').toLowerCase()}`}}
 
 /* --- replays: the last ~2 s of the board area kept as small frames; a detected throw keeps its frames (about 1 s) --- */
 let rbuf=[],rbBox=null,rbId=0,rbBusy=false,rbLast=0;const clips=new Map();
