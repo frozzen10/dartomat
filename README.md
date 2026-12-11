@@ -10,6 +10,9 @@ Cała aplikacja to jeden plik: `index.html` (bez serwera i bez instalacji).
 
 Gracze (do 8) i ustawienia zapisują się w telefonie, a przerwaną grę można wznowić.
 
+**Historia**: w trakcie gry przycisk **Historia** pokazuje wszystkie rundy z lotkami każdego gracza, średnie
+i najlepszą turę (tam też można poprawić odczyt). Skończone gry trafiają do **Historii gier** na ekranie startowym.
+
 ## Uruchomienie z kamerą
 Przeglądarka daje dostęp do kamery tylko przez **https**, dlatego plik trzeba wystawić w sieci:
 
@@ -28,7 +31,11 @@ Otwórz adres w Chrome (Android) lub Safari (iPhone) i zezwól na kamerę. „Do
 3. Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to wykryje i poprosi o ponowną kalibrację.
 4. Podczas rzucania tarcza jest duża i przybliżona (**Cały obraz** pokazuje pełny kadr). Po 3 lotkach obraz zasłania plansza „Wyjmij lotki” – po wyjęciu (albo **Lotki wyjęte**) wraca duża tarcza dla następnego gracza.
 5. Każde trafienie jest liczone i odczytywane głosem. Po 3 lotkach – komunikat i imię następnego gracza;
-   wyjmij lotki, a gracz przełączy się sam.
+   wyjmij lotki, a gracz przełączy się sam. Po każdej rundzie aplikacja mówi i pokazuje, kto prowadzi
+   i ile brakuje do wygranej (w X01 – ile punktów zostało każdemu).
+6. **▶ Powtórka** na planszy „Wyjmij lotki” odtwarza rzuty tury w zwolnionym tempie (3×) i przybliża punkt wbicia.
+   Telefon trzyma w pamięci ostatnie ~2 s obrazu tarczy, więc nic nie jest nagrywane na stałe.
+   Powtórki można wyłączyć na ekranie startowym („Powtórki rzutów”).
 
 ## Jak działa detekcja
 1. **Kalibracja**: skan znajduje pierścienie podwójne/potrójne i bull, wylicza homografię (obraz ↔ tarcza),
@@ -43,7 +50,9 @@ Otwórz adres w Chrome (Android) lub Safari (iPhone) i zezwól na kamerę. „Do
 3. **Grot**: lotka wbija się pod kątem, a telefon patrzy z boku lub z dołu, więc lotka na obrazie „odstaje”.
    Z kalibracji wynika model kamery (w którą stronę na obrazie odstaje lotka prostopadła do tarczy).
    Aplikacja szuka linii lotki od piórka przez trzon i baryłkę. Czarny trzon na czarnym polu bywa
-   niewidoczny – wtedy przeskakuje przerwę. Za punkt wbicia bierze koniec linii po stronie tarczy.
+   niewidoczny – wtedy przeskakuje przerwę. Nowa lotka bywa częściowo schowana za piórkiem wcześniejszej:
+   aplikacja pamięta, gdzie są wcześniejsze lotki, i zasłonięty odcinek nie kończy linii. Za punkt wbicia
+   bierze koniec linii po stronie tarczy.
    Ten punkt leży na płaszczyźnie tarczy, więc homografia daje dokładne pole i mnożnik.
 4. **Wyjęcie lotek**: aplikacja pamięta, gdzie była każda lotka z tury, i sprawdza, czy te miejsca znów wyglądają
    jak pusta tarcza.
@@ -59,6 +68,17 @@ nie pojawił się w symulacji żaden fałszywy rzut.
 - dobre, równe światło,
 - telefon nie na wprost, tylko z boku lub z dołu.
 
-**Zły odczyt?** **Cofnij** i dotknij miejsca na obrazie albo wpisz wynik z klawiatury.
+## Zły odczyt i raport błędu
+Dotknij źle odczytanej lotki: w okienkach pod wynikiem, na planszy „Wyjmij lotki” albo w **Historii**.
+Wybierz właściwe pole (pojedyncze / podwójne / potrójne + liczba) albo **Wskaż miejsce wbicia na obrazie**.
+Wynik, fury i kolejność graczy przeliczą się same. Jeśli poprawka zmienia furę, tura się wydłuża albo skraca.
+
+Każda poprawka lotki odczytanej z kamery zapisuje w telefonie **raport błędu**: jeden plik JPG z obrazem
+przed i po rzucie, powiększeniem okolic lotki i wykrytymi zmianami (czerwone – zmiana, niebieskie – wcześniejsze
+lotki, cyjan – znaleziony grot, zielone – pole wskazane w poprawce). W pliku zapisane są też dane odczytu
+(kalibracja, model kamery, progi, przebieg wyszukiwania linii lotki, maski zmian). Przycisk **Błędy odczytu (N)**
+w panelu kamery → **Udostępnij wszystkie** wysyła raporty – najlepiej prosto do rozmowy z Claude albo mailem.
+Komunikatory (WhatsApp, Messenger) zmniejszają zdjęcia i gubią zapisane w nich dane. Na podstawie raportów można
+poprawić detekcję. Telefon trzyma do 40 ostatnich raportów.
+
 **Zapisz klatkę** zapisuje obrazy ostatnich 3 rzutów: przed/po, wykryte zmiany, znaleziony grot, odczyt i dane kalibracji.
-Przydaje się do sprawdzenia, co poszło nie tak.

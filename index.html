@@ -62,6 +62,7 @@ ul.pl button{min-width:44px;padding:0;border:0;background:transparent;font-size:
 .slots{display:grid;grid-template-columns:repeat(3,64px);gap:6px;align-self:end}
 .slot{height:48px;border-radius:9px;border:1px dashed #ffffff40;display:grid;place-items:center;font:700 20px "Barlow Condensed"}
 .slot.f{border:0;background:#ffffff1c}
+button.slot{color:#fff;padding:0;min-height:0;width:100%}button.slot.fx{box-shadow:inset 0 0 0 2px #ff8a8f}
 .hint{grid-column:1/-1;color:#9fe0bd;font-weight:600;min-height:24px}
 .hint.bust{color:#ff8a8f}
 table.ct{width:100%;border-collapse:collapse;margin-top:10px;background:var(--card);border-radius:12px;overflow:hidden}
@@ -82,6 +83,9 @@ body.cam .now{padding:8px 14px 10px;margin-top:8px}body.cam .big{font-size:clamp
 .pull{position:absolute;inset:0;background:#111614eb;color:#fff;display:grid;place-content:center;justify-items:center;text-align:center;gap:4px;padding:16px;z-index:2}
 .pull[hidden]{display:none}.pull b{font:700 clamp(38px,11vw,58px)/1.05 "Barlow Condensed",sans-serif}.pull span{font-size:19px;color:#c9d6cf}.pull span em{font-style:normal;color:#fff;font-weight:700}
 .pull button{margin-top:14px;min-height:56px;padding:0 28px;font-size:19px;background:var(--red);border-color:var(--red);color:#fff}
+.pull .rs{color:#9fe0bd;font-size:17px;font-weight:600}
+.pull .pd{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}.pull .pd button,.pull .pb button.alt{margin:0;min-height:44px;padding:0 12px;font:700 20px "Barlow Condensed";background:#ffffff1c;border-color:#ffffff40}
+.pull .pb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.pull .pb button.alt{margin-top:14px;font:600 17px Barlow;min-height:56px}
 .stage{position:absolute;left:0;top:0;width:100%;height:100%}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .camwrap.cal canvas{touch-action:none}
@@ -105,6 +109,18 @@ body.cam .now{padding:8px 14px 10px;margin-top:8px}body.cam .big{font-size:clamp
 .shead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 table.res{width:100%;border-collapse:collapse;margin:8px 0}.res td,.res th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}.res td:first-child,.res th:first-child{text-align:left}
 .win{font-size:clamp(36px,9vw,52px);line-height:1.05;margin:0;color:var(--red)}
+/* history, corrections, reports, replays */
+.rd{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}.rd h3{margin:0 0 2px;font-size:15px;color:var(--mut)}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) 150px 44px 50px;gap:8px;align-items:center;padding:3px 0}
+.tr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.tr.cur b{color:var(--red)}
+.dc{display:flex;gap:4px}.dc>*{min-height:36px;min-width:46px;padding:0 4px;border-radius:8px;font:700 18px "Barlow Condensed";display:grid;place-items:center;border:1px solid var(--line);background:var(--card)}
+.dc .fx{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}.dc .gap{opacity:.45}
+.tt{font:700 21px "Barlow Condensed";text-align:right}.ta{font:600 17px "Barlow Condensed";color:var(--mut);text-align:right}
+.st{display:grid;gap:6px;margin-top:8px}.st div{display:flex;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}.st span{color:var(--mut)}
+.hg{display:grid;gap:2px;width:100%;text-align:left;padding:10px 12px;margin-top:8px}.hg small{color:var(--mut);font-weight:400}.hg span{font-weight:400}
+.reps figure{margin:12px 0 0}.reps img{width:100%;border-radius:10px;border:1px solid var(--line)}.reps figcaption{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px}
+.sheet .mult{margin-top:8px}.ghost.slim{margin-top:8px}
+canvas.rp{width:100%;height:auto;max-height:62vh;object-fit:contain;border-radius:12px;background:#000;display:block;margin-top:8px}
 @media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr) 110px}.slots{grid-template-columns:repeat(3,52px)}}
 @media(prefers-reduced-motion:no-preference){.pc.cur{transition:box-shadow .2s}.flash{animation:fl .5s}@keyframes fl{from{background:var(--red)}}}
 </style>
@@ -125,6 +141,7 @@ table.res{width:100%;border-collapse:collapse;margin:8px 0}.res td,.res th{paddi
   <ul class="pl" id="plist"></ul>
   <button class="primary" id="startBtn" type="button">Start gry</button>
   <button class="ghost" id="resumeBtn" type="button" hidden>Wznów przerwaną grę</button>
+  <button class="ghost" id="gamesBtn" type="button" hidden>Historia gier</button>
 </section>
 
 <section id="play" hidden>
@@ -146,13 +163,13 @@ table.res{width:100%;border-collapse:collapse;margin:8px 0}.res td,.res th{paddi
       <div class="pull" id="pull" hidden></div>
       <div class="calbox" id="calBox" hidden><p id="calTxt"></p><div class="row" id="calRow"></div></div></div>
     <div class="status" id="camStatus" aria-live="polite"></div>
-    <div class="row"><button id="camBtn" type="button">Włącz kamerę</button><button id="recalBtn" type="button">Kalibruj</button><button id="viewBtn" type="button">Cały obraz</button><button id="bgBtn" type="button">Zeruj tło</button><button id="snapBtn" type="button">Zapisz klatkę</button></div>
+    <div class="row"><button id="camBtn" type="button">Włącz kamerę</button><button id="recalBtn" type="button">Kalibruj</button><button id="viewBtn" type="button">Cały obraz</button><button id="bgBtn" type="button">Zeruj tło</button><button id="snapBtn" type="button">Zapisz klatkę</button><button id="repBtn" type="button" hidden>Błędy odczytu</button></div>
     <label class="sens">Czułość <input type="range" id="sens" min="1" max="10" value="5"></label>
-    <p class="note">Zły odczyt? Naciśnij „Cofnij” i dotknij miejsca trafienia na obrazie albo wpisz je na klawiaturze.</p>
+    <p class="note">Zły odczyt? Dotknij tej lotki (w okienkach pod wynikiem albo w „Historii”) i wybierz, co powinno być. Aplikacja zapisze wtedy raport błędu – zdjęcie z danymi odczytu do wysłania.</p>
   </div>
 </section>
 </main>
-<div class="actions" id="actions" hidden><button id="undoBtn" type="button">Cofnij</button><button id="nextBtn" type="button">Zakończ turę</button><button id="menuBtn" type="button">Menu</button></div>
+<div class="actions" id="actions" hidden><button id="undoBtn" type="button">Cofnij</button><button id="nextBtn" type="button">Zakończ turę</button><button id="histBtn" type="button">Historia</button><button id="menuBtn" type="button">Menu</button></div>
 <div class="banner" id="banner" hidden aria-live="assertive"></div>
 <div class="sheet" id="sheet" hidden><div class="card" role="dialog" aria-modal="true"><div id="sheetBody"></div></div></div>
 
@@ -187,7 +204,7 @@ const val=d=>d.s*d.m;
 
 /* ---------- settings / players ---------- */
 const GAMES={x01:{n:'X01',s:'301 · 501 · 701 · 901'},cricket:{n:'Cricket',s:'15–20 i bull'},atc:{n:'Dookoła tarczy',s:'Po kolei 1 → 20 → bull'},hs:{n:'Najwięcej punktów',s:'Suma w X rundach'}};
-let cfg=Object.assign({game:'x01',start:501,in:'s',out:'d',skip:false,rounds:7,input:'cam',voice:true},LS.get('cfg',{}));
+let cfg=Object.assign({game:'x01',start:501,in:'s',out:'d',skip:false,rounds:7,input:'cam',voice:true,replay:true},LS.get('cfg',{}));
 let players=LS.get('players',['Gracz 1','Gracz 2']);
 let G=LS.get('game',null);
 const saveG=()=>LS.set('game',G);
@@ -200,11 +217,11 @@ function renderHome(){
   if(cfg.game==='cricket')o='<p class="note">Klasyczny cricket: zamknij 15–20 i bull, punktuj na polach, których rywale jeszcze nie zamknęli.</p>';
   if(cfg.game==='atc')o=`<div class="opt"><span>Podwójne i potrójne przeskakują cele</span>${chips('skip',[[false,'Nie'],[true,'Tak']])}</div>`;
   if(cfg.game==='hs')o=`<div class="opt"><span>Liczba rund</span>${chips('rounds',[[5,'5'],[7,'7'],[10,'10'],[15,'15']])}</div>`;
-  o+=`<div class="opt"><span>Odczyt wyników</span>${chips('input',[['cam','Kamera (automatycznie)'],['kb','Klawiatura']])}</div><div class="opt"><span>Komunikaty głosowe</span>${chips('voice',[[true,'Włączone'],[false,'Wyłączone']])}</div>`;
+  o+=`<div class="opt"><span>Odczyt wyników</span>${chips('input',[['cam','Kamera (automatycznie)'],['kb','Klawiatura']])}</div><div class="opt"><span>Komunikaty głosowe</span>${chips('voice',[[true,'Włączone'],[false,'Wyłączone']])}</div><div class="opt"><span>Powtórki rzutów (kamera)</span>${chips('replay',[[true,'Włączone'],[false,'Wyłączone']])}</div>`;
   $('#opts').innerHTML=o+`<p class="note"><a href="#" id="rulesLink">Zasady gry ${GAMES[cfg.game].n}</a></p>`;
   $('#plist').innerHTML=players.length?players.map((p,i)=>`<li><i>${i+1}</i><span>${esc(p)}</span><button type="button" data-up="${i}" aria-label="Przesuń wyżej" ${i?'':'disabled'}>↑</button><button type="button" data-del="${i}" aria-label="Usuń gracza">×</button></li>`).join(''):'<li><span style="color:var(--mut);font-weight:400">Dodaj co najmniej jednego gracza</span></li>';
   $('#startBtn').disabled=!players.length;
-  $('#resumeBtn').hidden=!(G&&G.log&&!compute().over);
+  $('#resumeBtn').hidden=!(G&&G.log&&!compute().over);$('#gamesBtn').hidden=!LS.get('history',[]).length;
   LS.set('cfg',cfg);LS.set('players',players);
 }
 $('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(b){cfg.game=b.dataset.g;renderHome()}};
@@ -235,17 +252,18 @@ function apply(p,d,P){const o=G.opts;
   if(G.game==='atc'){const tg=p.t<=20?p.t:25;if(d.s!==tg)return;p.hits++;if(tg===25)return'win';p.t=Math.min(21,p.t+(o.skip?d.m:1));return}
   p.pts+=val(d);
 }
+// T: finished turns {p: player, a..b: log indices, round, bust, win, v: score after the turn}; ta: log index where the current turn starts
 function compute(){
-  const P=G.players.map(init),n=P.length;let cur=0,turn=[],start=null,round=1,over=null,last=null;
-  for(const d of G.log){
-    if(over)break;const p=P[cur];if(!turn.length)start=JSON.parse(JSON.stringify(p));
+  const P=G.players.map(init),n=P.length,T=[];let cur=0,turn=[],start=null,round=1,over=null,last=null,ta=0;
+  for(let i=0;i<G.log.length;i++){const d=G.log[i];
+    if(over)break;const p=P[cur];if(!turn.length){start=JSON.parse(JSON.stringify(p));ta=i}
     turn.push(d);p.darts++;const r=apply(p,d,P);let end=turn.length===3;
     if(r==='bust'){const k=p.darts;Object.assign(p,start,{darts:k});end=true}
-    if(r==='win'){over={w:[cur]};last={p:cur,darts:turn,bust:false};break}
-    if(end){last={p:cur,darts:turn,bust:r==='bust'};turn=[];cur=(cur+1)%n;if(cur===0)round++;
+    if(r==='win'){over={w:[cur]};last={p:cur,darts:turn,bust:false};T.push({p:cur,a:ta,b:i,round,win:true,v:mainVal(p)});break}
+    if(end){last={p:cur,darts:turn,bust:r==='bust'};T.push({p:cur,a:ta,b:i,round,bust:r==='bust',v:mainVal(p)});turn=[];cur=(cur+1)%n;if(cur===0)round++;
       if(G.game==='hs'&&round>G.opts.rounds){const m=Math.max(...P.map(q=>q.pts));over={w:P.map((q,i)=>q.pts===m?i:-1).filter(i=>i>=0)}}}
   }
-  return{P,cur,turn,round,over,last};
+  return{P,cur,turn,round,over,last,T,ta:turn.length?ta:G.log.length};
 }
 const mainVal=p=>G.game==='x01'?p.rem:G.game==='atc'?(p.t<=20?p.t:'Bull'):p.pts;
 function subVal(p){const d=p.darts||0;
@@ -274,7 +292,7 @@ function renderPlay(S){S=S||compute();const p=S.P[S.cur];
   $('#rnd').textContent='Runda '+Math.min(S.round,G.game==='hs'?G.opts.rounds:1e9)+(G.game==='hs'?' / '+G.opts.rounds:'');
   $('#big').textContent=mainVal(p);
   const tt=S.turn.reduce((a,d)=>a+val(d),0);
-  $('#slots').innerHTML=[0,1,2].map(i=>S.turn[i]?`<div class="slot f">${lab(S.turn[i])}</div>`:'<div class="slot"></div>').join('');
+  $('#slots').innerHTML=[0,1,2].map(i=>S.turn[i]?`<button type="button" class="slot f${S.turn[i].was?' fx':''}" data-dart="${S.over?S.T[S.T.length-1].a+i:S.ta+i}" aria-label="Lotka ${i+1}: ${lab(S.turn[i])} – dotknij, aby poprawić">${lab(S.turn[i])}</button>`:'<div class="slot"></div>').join('');
   let h='',bust=false;
   if(S.turn.length)h='Tura: '+tt+' pkt';
   else if(S.last){const lp=S.P[S.last.p];h=`${lp.name}: `+(S.last.bust?'FURA – tura nie liczy się':S.last.darts.map(lab).join(', ')+' = '+S.last.darts.reduce((a,d)=>a+val(d),0));bust=S.last.bust}
@@ -289,6 +307,7 @@ function renderPlay(S){S=S||compute();const p=S.P[S.cur];
   $('#undoBtn').disabled=!G.log.length;
   if(S.over)showWin(S);
 }
+$('#slots').onclick=e=>{const b=e.target.closest('[data-dart]');if(b)dartSheet(+b.dataset.dart)};
 function openPlay(){$('#home').hidden=true;$('#play').hidden=false;$('#actions').hidden=false;mult=1;setMult();renderPlay();window.scrollTo(0,0);
   selectTab((G.opts.input||cfg.input)==='kb'?'kb':'cam')}
 let bTimer=null;
@@ -297,30 +316,39 @@ function hideBanner(){clearTimeout(bTimer);$('#banner').hidden=true}
 function speak(t){if(!cfg.voice||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';u.rate=1.05;if(!t)u.volume=0;speechSynthesis.speak(u)}catch(e){}}
 const sayDart=d=>!d.m?'pudło':d.s===25?(d.m===2?'bull':'dwadzieścia pięć'):(['','','podwójna ','potrójna '][d.m]+d.s);
 function turnEnded(S){const l=S.last;if(!l)return;const lp=S.P[l.p],nx=S.P[S.cur],pts=l.darts.reduce((a,d)=>a+val(d),0);
-  const head=esc(lp.name)+': '+(l.bust?'FURA':pts+' pkt');
-  if(camOn&&calibrated){$('#pull').innerHTML=`<b>${head}</b><span>Następny: <em>${esc(nx.name)}</em></span><span>Wyjmij lotki z tarczy</span><button type="button" id="pulledBtn">Lotki wyjęte</button>`;camMode()}
-  else banner(head,'Następny: <b style="display:inline;font-size:inherit;color:#fff">'+esc(nx.name)+'</b>',2200);
-  speak(lp.name+', '+(l.bust?'fura':pts)+'. Następny: '+nx.name)}
+  const head=esc(lp.name)+': '+(l.bust?'FURA':pts+' pkt'),rs=roundEnd(S)?roundSummary(S):null;
+  if(camOn&&calibrated){pullHTML(S,rs);camMode()}
+  else banner(head,(rs?esc(rs.show)+'<br>':'')+'Następny: <b style="display:inline;font-size:inherit;color:#fff">'+esc(nx.name)+'</b>',rs?4200:2200);
+  speak(lp.name+', '+(l.bust?'fura':pts)+'. '+(rs?rs.say+' ':'')+'Następny: '+nx.name)}
+// the round is over when the last player in the order has just finished a turn
+const roundEnd=S=>!S.over&&S.T.length>0&&S.T[S.T.length-1].p===G.players.length-1&&S.cur===0;
+function pullHTML(S,rs){const t=S.T[S.T.length-1];if(!t)return;const lp=S.P[t.p],nx=S.P[S.cur],ds=G.log.slice(t.a,t.b+1),pts=ds.reduce((a,d)=>a+val(d),0),hasClip=ds.some(d=>d.id&&clips.has(d.id));
+  $('#pull').innerHTML=`<b>${esc(lp.name)}: ${t.bust?'FURA':pts+' pkt'}</b>${rs?`<span class="rs">${esc(rs.show)}</span>`:''}<span>Następny: <em>${esc(nx.name)}</em></span><span>Wyjmij lotki z tarczy</span>`+
+    `<div class="pd">${ds.map((d,k)=>`<button type="button" data-dart="${t.a+k}" aria-label="Lotka ${k+1}: ${lab(d)} – dotknij, aby poprawić">${lab(d)}</button>`).join('')}</div>`+
+    `<div class="pb">${hasClip?`<button type="button" class="alt" data-rpt="${t.a}">▶ Powtórka</button>`:''}<button type="button" id="pulledBtn">Lotki wyjęte</button></div>`}
 function boardClear(){camMode();const S=compute();if(S.over)return;const p=S.P[S.cur];setStatus('Tarcza pusta – rzuca '+p.name);if(camOn&&calibrated)speak('Rzuca '+p.name);else banner(esc(p.name),'Rzucaj!',1600)}
 function piecesOut(){waitPull=false;marks=[];if(camOn&&calibrated){ref=grab();if(!emptyRef)emptyRef=ref}boardClear();renderPlay()}
 function camMode(){const w=$('#camwrap'),th=camOn&&calibrated&&!calState;w.classList.toggle('tall',!!calState);w.classList.toggle('throw',th);
   $('#pull').hidden=!(th&&waitPull&&!compute().over);document.body.classList.toggle('cam',tab==='cam'&&!$('#play').hidden);setTimeout(layoutCam,300)}
-$('#pull').onclick=e=>{if(e.target.closest('#pulledBtn'))piecesOut()};
+$('#pull').onclick=e=>{if(e.target.closest('#pulledBtn'))piecesOut();const d=e.target.closest('[data-dart]');if(d)dartSheet(+d.dataset.dart);
+  const r=e.target.closest('[data-rpt]');if(r){const S=compute(),t=S.T.find(x=>x.a===+r.dataset.rpt);if(t)playClips(G.log.slice(t.a,t.b+1).map(d=>d.id).filter(Boolean))}};
 function goHome(){stopCam();hideBanner();document.body.classList.remove('cam');$('#play').hidden=true;$('#actions').hidden=true;$('#home').hidden=false;closeSheet();renderHome()}
 $('#menuBtn').onclick=goHome;
 
-function addDart(d,pt){const S0=compute();if(S0.over)return;
-  G.log.push({s:d.s,m:d.m});saveG();if(pt)marks.push({x:pt.x,y:pt.y,l:lab(d),pix:pt.pix,rgb:pt.rgb});
-  const S=compute();if(pt)speak(sayDart(d));setTimeout(camMode,0);
+function addDart(d,pt,src){const S0=compute();if(S0.over)return;
+  const e={s:d.s,m:d.m,src:src||'kb'};if(pt&&pt.id)e.id=pt.id;G.log.push(e);saveG();if(pt)marks.push({x:pt.x,y:pt.y,l:lab(d),pix:pt.pix,rgb:pt.rgb,li:G.log.length-1});
+  const S=compute();if(pt)speak(sayDart(d));setTimeout(camMode,0);syncHistory(S);
   if(!S.turn.length&&!S.over){if(camOn){waitPull=true;setStatus('Tura zakończona – wyjmij lotki z tarczy')}turnEnded(S)}
   if(S.over){hideBanner();speak('Wygrywa '+S.over.w.map(i=>S.P[i].name).join(' i '))}
   try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
   $('#now').classList.remove('flash');void $('#now').offsetWidth;$('#now').classList.add('flash');
   renderPlay(S)}
-$('#undoBtn').onclick=()=>{if(!G.log.length)return;G.log.pop();saveG();marks.pop();waitPull=false;hideBanner();closeSheet();if(camOn&&calibrated)ref=grab();renderPlay();camMode()};
+$('#undoBtn').onclick=()=>{if(!G.log.length)return;G.log.pop();saveG();const n=G.log.length;marks=marks.filter(m=>m.li!==n);fixTap=-1;waitPull=false;hideBanner();closeSheet();if(camOn&&calibrated)ref=grab();
+  const S=compute();syncHistory(S);renderPlay(S);camMode()};
 $('#nextBtn').onclick=()=>{if(waitPull){piecesOut();return}
-  const S0=compute();if(S0.over)return;const k=3-S0.turn.length;for(let i=0;i<k;i++)G.log.push({s:0,m:0});saveG();
-  if(camOn){waitPull=true;setStatus('Wyjmij lotki z tarczy')}const S=compute();turnEnded(S);renderPlay(S)};
+  const S0=compute();if(S0.over)return;const k=3-S0.turn.length;for(let i=0;i<k;i++)G.log.push({s:0,m:0,src:'skip'});saveG();
+  if(camOn){waitPull=true;setStatus('Wyjmij lotki z tarczy')}const S=compute();syncHistory(S);turnEnded(S);renderPlay(S)};
+$('#histBtn').onclick=()=>historySheet();
 
 /* keypad */
 $('#keys').innerHTML=Array.from({length:20},(_,i)=>`<button type="button" data-s="${i+1}">${i+1}</button>`).join('')+'<button type="button" data-s="25" id="k25">25</button><button type="button" data-bull="1" class="w2">Bull 50</button><button type="button" data-miss="1" class="w2">Pudło</button>';
@@ -328,7 +356,7 @@ function setMult(){document.querySelectorAll('#mult button').forEach(b=>b.classL
 $('#mult').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mult=+b.dataset.m;setMult()}};
 $('#keys').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   let d;if(b.dataset.miss)d={s:0,m:0};else if(b.dataset.bull)d={s:25,m:2};else d={s:+b.dataset.s,m:mult};
-  addDart(d);mult=1;setMult()};
+  addDart(d,null,'kb');mult=1;setMult()};
 function selectTab(t){tab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));$('#kb').hidden=t!=='kb';$('#cam').hidden=t!=='cam';
   document.body.classList.toggle('cam',t==='cam');if(t==='cam'&&!camOn)startCam();if(t==='cam')camMode()}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)selectTab(b.dataset.tab)};
@@ -340,17 +368,18 @@ const RULES={
  atc:['Dookoła tarczy',['Trafiaj kolejno 1, 2, 3 … 20, a na koniec bull (zielony lub środek).','Liczy się tylko trafienie w bieżący cel, w dowolny pierścień.','Z opcją „przeskakują” podwójne przesuwa o 2 cele, potrójne o 3.','Wygrywa pierwszy, kto trafi bull. Licznik pokazuje, ile lotek zużyto.']],
  hs:['Najwięcej punktów',['Gra trwa ustaloną liczbę rund po 3 lotki.','Każda lotka dodaje swoją wartość, bez fur i bez wymogów wejścia czy wyjścia.','Po ostatniej rundzie wygrywa najwyższa suma. Przy remisie – dogrywka po jednej lotce.']],
  board:['Punktacja tarczy',['Wąski zewnętrzny pierścień = podwójne (×2), wąski wewnętrzny = potrójne (×3), szerokie pola = wartość pola.','Zielony pierścień wokół środka = 25, czerwony środek (bull) = 50 i liczy się jako podwójne.','Lotka, która odpadła lub wbiła się poza pierścień podwójnych, to pudło (0).']],
- cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,7–1 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Z daleka i na wprost lotki widać od tyłu: piórko zasłania baryłkę, a lotki blisko siebie zlewają się w jedną. Lotki mają być widoczne z profilu, a cała tarcza w kadrze – im większa tarcza na obrazie, tym dokładniejszy odczyt (zbliż telefon, zostaw tylko mały margines). Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Aplikacja szuka całej linii lotki (piórko → trzon → baryłka) i bierze jej koniec przy tarczy jako punkt wbicia, więc kąt ustawienia telefonu i pochylenie lotki nie przeszkadzają. Na samej granicy pól możliwa jest pomyłka – zły odczyt cofnij i dotknij właściwego miejsca na obrazie.','„Zapisz klatkę” zapisuje obrazy ostatnich 3 rzutów (przed/po i znaleziony grot) – przydaje się do sprawdzenia złego odczytu.','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.']]};
+ cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,7–1 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Z daleka i na wprost lotki widać od tyłu: piórko zasłania baryłkę, a lotki blisko siebie zlewają się w jedną. Lotki mają być widoczne z profilu, a cała tarcza w kadrze – im większa tarcza na obrazie, tym dokładniejszy odczyt (zbliż telefon, zostaw tylko mały margines). Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza, a po każdej rundzie także kto prowadzi i ile brakuje mu do wygranej. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Aplikacja szuka całej linii lotki (piórko → trzon → baryłka) i bierze jej koniec przy tarczy jako punkt wbicia, więc kąt ustawienia telefonu i pochylenie lotki nie przeszkadzają. Na samej granicy pól możliwa jest pomyłka.','<b>Zły odczyt:</b> dotknij tej lotki – w okienkach pod wynikiem, na planszy „Wyjmij lotki” albo w „Historii” – i wybierz właściwe pole albo „Wskaż miejsce wbicia na obrazie”. Wynik i tury przeliczą się same.','Każda poprawka odczytu z kamery zapisuje <b>raport błędu</b>: jedno zdjęcie JPG z obrazem lotki przed i po rzucie, wykrytymi zmianami i danymi odczytu. Przycisk „Błędy odczytu” → „Udostępnij wszystkie” wysyła raporty – najlepiej do rozmowy z Claude albo mailem (komunikatory zmniejszają zdjęcia i gubią zapisane w nich dane). Dzięki nim można poprawić detekcję.','<b>▶ Powtórka</b> na planszy „Wyjmij lotki” (i po dotknięciu lotki) pokazuje rzut w zwolnionym tempie z przybliżeniem na punkt wbicia. Powtórki można wyłączyć na ekranie startowym.','<b>Historia</b> w trakcie gry pokazuje wszystkie rundy i lotki graczy (tu też można poprawić odczyt). Skończone gry trafiają do „Historii gier” na ekranie startowym.','„Zapisz klatkę” zapisuje obrazy ostatnich 3 rzutów (przed/po i znaleziony grot).','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.']]};
 function showRules(k){const keys=['x01','cricket','atc','hs','board','cam'];k=k||cfg.game;
   openSheet(`<div class="shead"><h2>Zasady</h2><button type="button" data-close>Zamknij</button></div><div class="chips">${keys.map(x=>`<button type="button" class="chip${x===k?' on':''}" data-rule="${x}">${RULES[x][0]}</button>`).join('')}</div><h3>${RULES[k][0]}</h3><ul>${RULES[k][1].map(l=>`<li>${l}</li>`).join('')}</ul>`)}
 function openSheet(h){$('#sheetBody').innerHTML=h;$('#sheet').hidden=false}
 function closeSheet(){$('#sheet').hidden=true}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet();const r=e.target.closest('[data-rule]');if(r)showRules(r.dataset.rule);
-  if(e.target.closest('[data-again]')){G.players.push(G.players.shift());G.log=[];saveG();marks=[];waitPull=false;closeSheet();renderPlay()}
-  if(e.target.closest('[data-home]'))goHome()};
+  if(e.target.closest('[data-again]')){G.players.push(G.players.shift());G.log=[];delete G.hid;saveG();marks=[];waitPull=false;closeSheet();renderPlay()}
+  if(e.target.closest('[data-home]'))goHome();
+  sheetExtra(e)};
 $('#rulesBtn').onclick=()=>showRules($('#play').hidden?cfg.game:G.game);
 function showWin(S){const w=S.over.w.map(i=>S.P[i].name);
-  openSheet(`<p class="win num">${w.length>1?'Remis: '+esc(w.join(', ')):'Wygrywa '+esc(w[0])+'!'}</p><table class="res"><tr><th>Gracz</th><th>Wynik</th><th>Statystyka</th><th>Lotki</th></tr>${S.P.map(q=>`<tr><td>${esc(q.name)}</td><td>${mainVal(q)}</td><td>${subVal(q)}</td><td>${q.darts}</td></tr>`).join('')}</table><div class="row"><button type="button" data-again>Rewanż</button><button type="button" data-close>Cofnij się do gry</button><button type="button" data-home>Menu</button></div>`)}
+  openSheet(`<p class="win num">${w.length>1?'Remis: '+esc(w.join(', ')):'Wygrywa '+esc(w[0])+'!'}</p><table class="res"><tr><th>Gracz</th><th>Wynik</th><th>Statystyka</th><th>Lotki</th></tr>${S.P.map(q=>`<tr><td>${esc(q.name)}</td><td>${mainVal(q)}</td><td>${subVal(q)}</td><td>${q.darts}</td></tr>`).join('')}</table><div class="row"><button type="button" data-again>Rewanż</button><button type="button" data-hist>Historia rund</button><button type="button" data-close>Cofnij się do gry</button><button type="button" data-home>Menu</button></div>`)}
 
 /* ---------- camera + detection ---------- */
 const video=$('#vid'),ov=$('#ov'),octx=ov.getContext('2d');
@@ -358,7 +387,7 @@ const pc=document.createElement('canvas'),pctx=pc.getContext('2d',{willReadFrequ
 const cc=document.createElement('canvas'),cctx=cc.getContext('2d',{willReadFrequently:true});
 let stream=null,camOn=false,timer=null,vw=640,vh=480,pw=320,ph=240,Hm=null,Hi=null,mask=null,maskN=0,wide=null;
 let ref=null,emptyRef=null,stable=0,analyzed=true,waitPull=false,marks=[],calMode=false,calPts=[],drag=-1,wake=null;
-let rx=0,ry=0,rw=640,rh=480,cam=null,lw=160,lh=120,maskL=null,maskLn=0,prevL=null,pxmm=.5,lastDet=null,lastDets=[];
+let rx=0,ry=0,rw=640,rh=480,cam=null,lw=160,lh=120,maskL=null,maskLn=0,prevL=null,pxmm=.5,lastDet=null,dets=[],detSeq=Date.now()%1e7,fixTap=-1,burst0=0,lastMot=0;
 const lc=document.createElement('canvas'),lctx=lc.getContext('2d',{willReadFrequently:true});
 let calib=LS.get('calib',null),calibrated=false,calFit=0,calState='',zoom=true,chk=0,bad=0,scale=1;
 const DST=[[0,-170],[170,0],[0,170],[-170,0]];
@@ -383,10 +412,15 @@ const p2v=(x,y)=>[rx+(x+.5)*rw/pw,ry+(y+.5)*rh/ph];
 function camFit(){cam=null;if(!Hi)return;const h=Hi,cx=vw/2,cy=vh/2,col=j=>[h[j]-cx*h[6+j],h[3+j]-cy*h[6+j],h[6+j]],u1=col(0),u2=col(1),u3=col(2);
   const M=Math.max(vw,vh);let fs=[];const a=-(u1[0]*u2[0]+u1[1]*u2[1])/(u1[2]*u2[2]),b=((u1[0]**2+u1[1]**2)-(u2[0]**2+u2[1]**2))/(u2[2]**2-u1[2]**2);
   for(const v of[a,b])if(isFinite(v)&&v>0){const f=Math.sqrt(v);if(f>.45*M&&f<2.5*M)fs.push(f)}
-  const f=fs.length?fs.reduce((x,y)=>x+y)/fs.length:.85*M,k=v=>[v[0]/f,v[1]/f,v[2]];let r1=k(u1),r2=k(u2),t=k(u3);
-  let lam=2/(Math.hypot(...r1)+Math.hypot(...r2));if(t[2]*lam<0)lam=-lam;r1=r1.map(v=>v*lam);r2=r2.map(v=>v*lam);t=t.map(v=>v*lam);
-  let n=[r1[1]*r2[2]-r1[2]*r2[1],r1[2]*r2[0]-r1[0]*r2[2],r1[0]*r2[1]-r1[1]*r2[0]];const nn=Math.hypot(...n);n=n.map(v=>v/nn);if(n[2]>0)n=n.map(v=>-v);
-  cam={f,cx,cy,r1,r2,n,t}}
+  const fit=f=>{const k=v=>[v[0]/f,v[1]/f,v[2]];let r1=k(u1),r2=k(u2),t=k(u3);
+    let lam=2/(Math.hypot(...r1)+Math.hypot(...r2));if(t[2]*lam<0)lam=-lam;r1=r1.map(v=>v*lam);r2=r2.map(v=>v*lam);t=t.map(v=>v*lam);
+    let n=[r1[1]*r2[2]-r1[2]*r2[1],r1[2]*r2[0]-r1[0]*r2[2],r1[0]*r2[1]-r1[1]*r2[0]];const nn=Math.hypot(...n);n=n.map(v=>v/nn);if(n[2]>0)n=n.map(v=>-v);
+    return{f,cx,cy,r1,r2,n,t}};
+  // with the phone parallel to the wall the board shows no perspective and its focal length cannot be read from it (it came out
+  // twice too long: the camera seemed twice as far away and darts half as long as they are). Read it only from a clearly tilted
+  // view; otherwise take a typical phone main camera
+  const f0=.8*M,tilt=Math.acos(Math.min(1,Math.abs(fit(f0).n[2])))/D2R,w=Math.min(1,Math.max(0,(tilt-12)/12)),fe=fs.length?fs.reduce((x,y)=>x+y)/fs.length:f0;
+  cam=fit(Math.exp(w*Math.log(fe)+(1-w)*Math.log(f0)));cam.tilt=tilt}
 function proj3(X,Y,Z){const c=cam,P=[0,1,2].map(i=>X*c.r1[i]+Y*c.r2[i]+Z*c.n[i]+c.t[i]);return[c.f*P[0]/P[2]+c.cx,c.f*P[1]/P[2]+c.cy]}
 function updH(pts){Hm=Hi=null;mask=null;wide=null;maskL=null;maskN=0;cam=null;
   pts=pts||(calib&&calib.map(([x,y])=>[x*vw,y*vh]));if(!pts||pts.length<4){setROI();return}
@@ -395,7 +429,8 @@ function updH(pts){Hm=Hi=null;mask=null;wide=null;maskL=null;maskN=0;cam=null;
   const wc=apH(Hm,...apH(Hi,0,0).slice(0,2))[2];
   mask=new Uint8Array(pw*ph);wide=new Uint8Array(pw*ph);
   for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const[vx,vy]=p2v(x,y),[u,v,w]=apH(Hm,vx,vy),r=Math.hypot(u,v);if(w*wc>0&&r<480){wide[y*pw+x]=1;if(r<300){mask[y*pw+x]=1;maskN++}}}
-  maskL=new Uint8Array(lw*lh);maskLn=0;for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const[u,v,w]=apH(Hm,rx+(x+.5)*rw/lw,ry+(y+.5)*rh/lh),r=Math.hypot(u,v);if(w*wc>0&&r<330){maskL[y*lw+x]=1;if(r<230)maskLn++}}}
+  maskL=new Uint8Array(lw*lh);maskLn=0;for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const[u,v,w]=apH(Hm,rx+(x+.5)*rw/lw,ry+(y+.5)*rh/lh),r=Math.hypot(u,v);if(w*wc>0&&r<330){maskL[y*lw+x]=1;if(r<230)maskLn++}}
+  rbBoxCalc()}
 
 
 async function startCam(){
@@ -408,10 +443,10 @@ async function startCam(){
   vw=video.videoWidth||640;vh=video.videoHeight||480;ov.width=vw;ov.height=vh;
   Hi=null;setROI();
   camOn=true;calibrated=false;Hm=Hi=null;prevL=ref=emptyRef=null;$('#camMsg').hidden=true;$('#camBtn').textContent='Wyłącz kamerę';layoutCam();
-  clearInterval(timer);timer=setInterval(tick,120);setStatus('Sprawdzam tarczę…');setTimeout(checkSaved,900);
+  clearInterval(timer);timer=setInterval(tick,120);setStatus('Sprawdzam tarczę…');setTimeout(checkSaved,900);rbStart();
   try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function checkSaved(){if(!camOn)return;if(calib){updH();const f=Hi?fitNow():0;if(f>.5){confirmCal(f,true);return}}Hm=Hi=null;setCal('need');setStatus('Potrzebna kalibracja')}
-function stopCam(){$('#pull').hidden=true;$('#camwrap').classList.remove('throw','tall');clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;camOn=false;waitPull=false;calibrated=false;calMode=false;setCal('');
+function stopCam(){rbStop();fixTap=-1;$('#pull').hidden=true;$('#camwrap').classList.remove('throw','tall');clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;camOn=false;waitPull=false;calibrated=false;calMode=false;setCal('');
   $('#camMsg').hidden=false;$('#camMsg').textContent='Kamera wyłączona';$('#camBtn').textContent='Włącz kamerę';octx.clearRect(0,0,ov.width,ov.height);
   try{wake&&wake.release()}catch(e){}wake=null}
 $('#camBtn').onclick=()=>camOn?stopCam():startCam();
@@ -453,7 +488,7 @@ function tick(){if(!camOn||!video.videoWidth)return;const gL=grabL();
   const um=calibrated&&maskL,k=gains(gL,prevL,um?maskL:null,lw*lh),T=tMot();let mot=0,nn=0;
   for(let i=0;i<lw*lh;i++){if(um&&!maskL[i])continue;nn++;if(dfk(gL,prevL,i,k)>T)mot++}
   prevL=gL;
-  if(mot>Math.max(3,(um?maskLn:nn)*.003)){stable=0;analyzed=false;if(calibrated&&!waitPull)setStatus('Ruch…')}
+  if(mot>Math.max(3,(um?maskLn:nn)*.003)){const now=performance.now();if(stable>0)burst0=now;lastMot=now;stable=0;analyzed=false;if(calibrated&&!waitPull)setStatus('Ruch…')}
   else if(++stable>=4){if(!ref){ref=grab();if(!emptyRef)emptyRef=ref;analyzed=true}
     else if(!analyzed){analyzed=true;if(calibrated)analyze(grab(),false)}
     else if(calibrated&&!waitPull&&++chk%14===0){const f=fitNow();if(f<Math.max(.3,calFit*.6)){if(++bad>=3)moved()}else bad=0}}
@@ -526,24 +561,37 @@ function analyze(g,forced){if(calMode||!calibrated||!Hm||!ref){ref=g;return}
   const T=tDiff(),A=minA(),thin=c=>core(c)<Math.max(3,A*.12);
   if(waitPull){const E=align(g,emptyRef),e=changed(g,E.r2,T),c=e.cnt>=A*3?largest(e.sol):null;ref=g;
     if(!c||c.length<A||thin(c)||pulled(g,E.r2,e.k)){waitPull=false;marks=[];emptyRef=g;boardClear();renderPlay()}else setStatus('Wyjmij lotki z tarczy (albo „Lotki wyjęte”)');return}
-  const{bin,sol,cnt,k}=changed(g,r2,T);
+  const{bin,sol,cnt,k,ce}=changed(g,r2,T);
   if(cnt<A){ref=g;setStatus(forced?'Nie widzę nowej lotki':'Czekam na rzut…');return}
   if(cnt>maskN*.1){ref=g;setStatus('Duża zmiana obrazu – tło odświeżone. Jeśli lotka była rzucona, wpisz ją ręcznie.');return}
   let c=largest(sol);if(!c||c.length<A||thin(c)){ref=g;setStatus('Czekam na rzut…');return}
   if(cnt>6*c.length&&cnt>8*A){ref=g;setStatus('Obraz się zmienił (światło, ostrość) – tło odświeżone');return}
-  const tp=tipOf(c,bin,sol);c=tp.pix;
+  const tp=tipOf(c,bin,sol),seed=c;c=tp.pix;
   if(emptyRef&&emptyRef!==ref){const E=align(g,emptyRef),ke=gains(g,E.r2,mask,pw*ph);let dr=0,de=0;
     for(const i of c){dr+=dfk(g,r2,i,k);de+=dfk(g,E.r2,i,ke)}
     if(de<dr*.5){ref=g;setStatus('Lotka wyjęta – pominięto');return}}
   const [x,y]=tp.pt,[u,v]=apH(Hm,x,y),d=scoreAt(u,v);
-  lastDet={g:Uint8ClampedArray.from(g),r:Uint8ClampedArray.from(r2),pix:c,x,y,rx,ry,rw,rh,pw,ph,Hi,vw,vh,cal:calib,lab:lab(d),reg:Rg&&Rg.ok?Rg.p.map(v=>+v.toFixed(2)):null,t:Date.now()};lastDets.push(lastDet);if(lastDets.length>3)lastDets.shift();
+  // everything needed to explain this reading later (error report) – kept for the last 8 throws
+  lastDet={id:++detSeq,g:Uint8ClampedArray.from(g),r:Uint8ClampedArray.from(r2),pix:c,x,y,u,v,rx,ry,rw,rh,pw,ph,Hi,vw,vh,pxmm,cal:calib,lab:lab(d),reg:Rg&&Rg.ok?Rg.p.map(v=>+v.toFixed(2)):null,t:Date.now(),
+    rg:Rg&&{p:Rg.p.map(v=>+v.toFixed(3)),inl:+Rg.inl.toFixed(3),res:+Rg.res.toFixed(2),big:+Rg.big.toFixed(3),ok:Rg.ok},T,A:+A.toFixed(1),cnt,ce:+ce.toFixed(3),k:k.map(q=>q.map(v=>+v.toFixed(3))),sens:sens(),
+    cam:cam&&{f:+cam.f.toFixed(1),tilt:+cam.tilt.toFixed(1),n:cam.n.map(v=>+v.toFixed(4)),t:cam.t.map(v=>+v.toFixed(1))},marks:marks.map(m=>({x:+m.x.toFixed(1),y:+m.y.toFixed(1),l:m.l})),dbg:tp.dbg,crop:cropOf(tp.dbg,bin,sol,seed)};
+  dets.push(lastDet);if(dets.length>8)dets.shift();
   const rgb=new Uint8Array(3*c.length);c.forEach((i,j)=>{rgb[3*j]=g[3*i];rgb[3*j+1]=g[3*i+1];rgb[3*j+2]=g[3*i+2]});
-  ref=g;addDart(d,{x,y,pix:c,rgb});setStatus('Odczyt: '+lab(d)+(d.m?' ('+val(d)+')':''))}
+  ref=g;addDart(d,{x,y,pix:c,rgb,id:lastDet.id},'cam');saveClip(lastDet.id,x,y,lab(d));setStatus('Odczyt: '+lab(d)+(d.m?' ('+val(d)+')':''))}
+// the part of the analysis images around the dart (lossless masks) for an error report
+function cropOf(D,bin,sol,seed){const R=Math.min(200,(D.R||30)+4),x0=Math.max(0,Math.floor(D.S[0]-R)),y0=Math.max(0,Math.floor(D.S[1]-R)),x1=Math.min(pw,Math.ceil(D.S[0]+R)+1),y1=Math.min(ph,Math.ceil(D.S[1]+R)+1),w=x1-x0,h=y1-y0;
+  const sd=new Uint8Array(pw*ph);for(const i of seed)sd[i]=1;const old=oldMask();
+  const sub=a=>{const o=new Uint8Array(w*h);if(a)for(let y=0;y<h;y++)for(let x=0;x<w;x++)o[y*w+x]=a[(y0+y)*pw+x0+x];return o};
+  return{x0,y0,w,h,bin:sub(bin),sol:sub(sol),seed:sub(sd),old:sub(old)}}
 // are all darts of the turn out? where each one was seen, the image looks like the empty board again rather than like the dart
 function pulled(g,er,k){let n=0;for(const m of marks){if(!m.pix)continue;let dE=0,dD=0;
     m.pix.forEach((i,j)=>{dE+=dfk(g,er,i,k);dD+=(Math.abs(g[3*i]-m.rgb[3*j])+Math.abs(g[3*i+1]-m.rgb[3*j+1])+Math.abs(g[3*i+2]-m.rgb[3*j+2]))/2});
     if(dE>=.6*dD)return false;n++}
   return n>0}
+// pixels of the darts already in the board (this turn), widened by 1 px
+function oldMask(){const ms=marks.filter(m=>m.pix&&m.pix.length);if(!ms.length)return null;const o=new Uint8Array(pw*ph);
+  for(const m of ms)for(const i of m.pix){const x=i%pw,y=(i/pw)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<pw&&Y<ph)o[Y*pw+X]=1}}
+  return o}
 function largest(bin){const n=bin.length,dil=new Uint8Array(n),R2=Math.max(1,Math.round(3*pxmm));
   for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){if(!bin[y*pw+x])continue;for(let dy=-R2;dy<=R2;dy++)for(let dx=-R2;dx<=R2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<pw&&Y<ph)dil[Y*pw+X]=1}}
   const seen=new Uint8Array(n),q=new Int32Array(n);let best=null;
@@ -576,27 +624,36 @@ function pca(c){const n=c.length;let mx=0,my=0;for(const i of c){mx+=i%pw;my+=(i
    and walk along it to the farthest pixel: that is where the point enters the board. */
 let tipK=1.15;const tipHist=[];
 function tipOf(c,bin,sol){sol=sol||bin;const P=pca(c),D=dUnit(P.mx,P.my);
-  if(!D){const[a,b]=tipPCA(c);return{pt:p2v(a,b),pix:c}}
+  if(!D){const[a,b]=tipPCA(c);return{pt:p2v(a,b),pix:c,dbg:{S:[+P.mx.toFixed(1),+P.my.toFixed(1)],R:30,noD:1,tip:[+a.toFixed(1),+b.toFixed(1)]}}}
   const l=D.l150,Sx=P.mx,Sy=P.my,R=3*l,rmin=.25*l,hw=Math.max(1.5,2.6*pxmm),gapMax=Math.max(6,1.1*l),minN=Math.max(4,Math.round(6*pxmm));
   // X,Y,I: changes that can belong to the dart (after a refocus only those away from board edges); XB,YB: all other changes
   const X=[],Y=[],I=[],XB=[],YB=[];const xa=Math.max(0,Math.floor(Sx-R)),xb=Math.min(pw-1,Math.ceil(Sx+R)),ya=Math.max(0,Math.floor(Sy-R)),yb=Math.min(ph-1,Math.ceil(Sy+R));
   for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const i=y*pw+x;if(!bin[i])continue;const dx=x-Sx,dy=y-Sy;if(dx*dx+dy*dy<=R*R){if(sol[i]){X.push(dx);Y.push(dy);I.push(i)}else{XB.push(dx);YB.push(dy)}}}
   const N=X.length,thD=Math.atan2(-D.uy,-D.ux);
-  // 1. the line of the dart through the seed (both directions), mild preference for the expected direction
+  // 1. the line of the dart through the seed (both directions), mild preference for the expected direction. A dart tilted by up
+  //    to ~35° from the board normal can point at most maxDev away from D on the image (a flight seen face-on is wide, and
+  //    with the barrel hidden its long side would win otherwise)
+  const maxDev=Math.min(85,Math.max(35,Math.atan2(150*pxmm*.574,l*.819)/D2R+10));
   let bth=thD,bs=-1;const sc=new Float64Array(360);
-  for(let k=0;k<360;k++){const th=thD+k*.5*D2R,cx=Math.cos(th),cy=Math.sin(th);let s=0;
+  for(let k=0;k<360;k++){if(Math.min(k,360-k)*.5>maxDev)continue;const th=thD+k*.5*D2R,cx=Math.cos(th),cy=Math.sin(th);let s=0;
     for(let m=0;m<N;m++){const t=X[m]*cx+Y[m]*cy,at=Math.abs(t);if(at<rmin)continue;if(Math.abs(-X[m]*cy+Y[m]*cx)<=hw)s+=1+at/l}
     sc[k]=s*(.8+.2*Math.abs(Math.cos(k*.5*D2R)))}
   for(let k=0;k<360;k++){const s=sc[k]+.5*(sc[(k+359)%360]+sc[(k+1)%360]);if(s>bs){bs=s;bth=thD+k*.5*D2R}}
   const ux=Math.cos(bth),uy=Math.sin(bth),nb=Math.ceil(R)+2,occP=new Uint16Array(nb),occM=new Uint16Array(nb),pix=new Set(c);let cnt=0;
   for(let m=0;m<N;m++){const t=X[m]*ux+Y[m]*uy;if(Math.abs(-X[m]*uy+Y[m]*ux)<=hw){(t>=0?occP:occM)[Math.floor(Math.abs(t))]++;pix.add(I[m]);if(Math.abs(t)>=rmin)cnt++}}
+  // bins of the line hidden behind darts already in the board: their flights are nearer to the camera than the barrel
+  // of a new dart, so a new dart is often seen as flight … nothing … point
+  const old=oldMask(),obP=new Uint8Array(nb),obM=new Uint8Array(nb);
+  if(old)for(let b=0;b<nb;b++)for(const[sg,ob]of[[1,obP],[-1,obM]]){let h=0;for(const q of[-hw,0,hw]){const x=Math.round(Sx+sg*ux*(b+.5)-uy*q),y=Math.round(Sy+sg*uy*(b+.5)+ux*q);if(x>=0&&y>=0&&x<pw&&y<ph&&old[y*pw+x])h++}if(h>=2)ob[b]=1}
   // 2. walk both arms; the shaft can be invisible (black on black), so jump gaps, but only onto runs that are not noise
   //    the longer the gap, the more substantial the run must be (a few stray pixels far beyond the point are not the dart;
-  //    the thin point itself is often seen only in pieces, so small pieces may follow across about its length)
-  const walk=occ=>{let last=0;for(let b=0;b<nb;){if(!occ[b]){b++;continue}let e=b,n=0,g=0;const st=b;while(b<nb&&g<=2){if(occ[b]){e=b;n+=occ[b];g=0}else g++;b++}
-    const G=st-last;if(last>0&&G>gapMax)break;
-    if(G<=2||(!last?n>=minN:n>=2&&G<=2+Math.max(.3*l,gapMax*Math.min(1,n/(3*minN)))))last=e+1}return last};
-  const aP=walk(occP),aM=walk(occM);
+  //    the thin point itself is often seen only in pieces, so small pieces may follow across about its length).
+  //    Hidden bins do not count as gap; past a hidden stretch a long, full run (a piece of barrel) may follow a longer gap.
+  const walk=(occ,ob)=>{let last=0;for(let b=0;b<nb;){if(!occ[b]){b++;continue}let e=b,n=0,g=0;const st=b;while(b<nb&&g<=2){if(occ[b]){e=b;n+=occ[b];g=0}else if(!ob[b])g++;b++}
+    const Gr=st-last;let G=Gr;if(last>0&&Gr>2)for(let j=last;j<st;j++)if(ob[j])G--;
+    const big=e-st+1>=.35*l&&n>=3*minN;if(last>0&&G>(big&&G<Gr?2*gapMax:gapMax))break;
+    if(Gr<=2||(!last?n>=minN:n>=2&&(big||G<=2+Math.max(.3*l,gapMax*Math.min(1,n/(3*minN))))))last=e+1}return last};
+  const aP=walk(occP,obP),aM=walk(occM,obM);
   // 3. which end is the point: the one towards -D (darts stick out towards the camera side), unless D is weak; then the lighter (thinner) end
   const mass=(sg,a)=>{let n=0;for(let m=0;m<N;m++){const t=sg*(X[m]*ux+Y[m]*uy);if(t>=.5*a&&t<=a+1&&Math.abs(-X[m]*uy+Y[m]*ux)<=3*hw)n++}return n};
   const sD=-(ux*D.ux+uy*D.uy),mP=mass(1,aP),mM=mass(-1,aM),sM=(mM-mP)/(mM+mP+1),str=Math.min(1,1.5*l/(aP+aM+1));
@@ -612,7 +669,9 @@ function tipOf(c,bin,sol){sol=sol||bin;const P=pca(c),D=dUnit(P.mx,P.my);
     for(let m=0;m<N;m++)nr(X[m],Y[m]);for(let m=0;m<XB.length;m++)nr(XB[m],YB[m]);
     const q=sn?ss/sn:0,tt=last-.5;tx=Sx+ex*tt-ey*q;ty=Sy+ey*tt+ex*q;
     if(sg*sD>0){tipHist.push(last/l);if(tipHist.length>9)tipHist.shift();const h=[...tipHist].sort((a,b)=>a-b);if(h.length>=2)tipK=Math.min(2.2,Math.max(.6,h[h.length>>1]))}}
-  return{pt:p2v(tx,ty),pix:[...pix]}}
+  const f1=v=>+v.toFixed(1),f3=v=>+v.toFixed(3),arr=a=>Array.from(a);
+  return{pt:p2v(tx,ty),pix:[...pix],dbg:{S:[f1(Sx),f1(Sy)],R:f1(R),l:f1(l),hw:f1(hw),gapMax:f1(gapMax),minN,rmin:f1(rmin),u:[f3(ux),f3(uy)],D:[f3(D.ux),f3(D.uy)],sg,aP,aM,last:f1(last),cnt,N,NB:XB.length,
+    sD:f3(sD),sM:f3(sM),str:f3(str),tipK:f3(tipK),dev:Math.round(maxDev),tip:[f1(tx),f1(ty)],occ:arr(sg>0?occP:occM),occO:arr(sg>0?occM:occP),ob:arr(sg>0?obP:obM)}}}
 
 function draw(){const W=ov.width,H=ov.height,lw=Math.max(1,1.6/scale);octx.clearRect(0,0,W,H);
   const vis=calMode||calState==='confirm';
@@ -671,10 +730,12 @@ ov.addEventListener('pointerdown',e=>{if(!calMode)return;e.preventDefault();cons
 ov.addEventListener('pointermove',e=>{if(!calMode||drag<0)return;const[x,y]=evPt(e);calPts[drag]=[x,y];calChanged()});
 ov.addEventListener('pointerup',()=>{drag=-1});
 function calChanged(){if(calPts.length===4)updH(calPts);else{Hm=Hi=null}$('#calTxt').textContent=manualTxt();draw()}
-ov.addEventListener('click',e=>{if(calMode||!camOn||!calibrated||!Hm)return;const[x,y]=evPt(e),[u,v]=apH(Hm,x,y),d=scoreAt(u,v);ref=grab();waitPull=false;addDart(d,{x,y});setStatus('Wpisano ręcznie: '+lab(d))});
+ov.addEventListener('click',e=>{if(calMode||!camOn||!calibrated||!Hm)return;const[x,y]=evPt(e),[u,v]=apH(Hm,x,y),d=scoreAt(u,v);
+  if(fixTap>=0){const i=fixTap;fixTap=-1;fixDart(i,d,{x:+x.toFixed(1),y:+y.toFixed(1),u:+u.toFixed(1),v:+v.toFixed(1)});return}
+  ref=grab();waitPull=false;addDart(d,{x,y},'tap');setStatus('Wpisano ręcznie: '+lab(d))});
 // save the last analysed throw (before | after, changed pixels, detected point, rings) as a JPEG – handy for checking a bad reading
 // saves the last (up to 3) throws, one under another: before | after, changed pixels, the point found, calibration data
-$('#snapBtn').onclick=()=>{const Ls=lastDets.slice();if(!Ls.length){setStatus('Nie ma jeszcze rzutu do zapisania');return}
+$('#snapBtn').onclick=()=>{const Ls=dets.slice(-3);if(!Ls.length){setStatus('Nie ma jeszcze rzutu do zapisania');return}
   const c=document.createElement('canvas');c.width=Math.max(...Ls.map(L=>2*L.pw));c.height=Ls.reduce((h,L)=>h+L.ph+34,0);const x=c.getContext('2d');
   x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);let oy=0;
   Ls.forEach((L,k)=>{const toP=(p,q,o)=>[o+(p-L.rx)*L.pw/L.rw,oy+(q-L.ry)*L.ph/L.rh];
@@ -779,6 +840,203 @@ function autoCal(){
   for(let k=0;k<10;k++){const f=bestF+36*k,[x,y]=ap3(Mi,140*Math.sin(f*D2R),-140*Math.cos(f*D2R)),dy=(y-byi)/Math.hypot(x-bxi,y-byi);if(dy<up){up=dy;al=f}}
   const ca=Math.cos(al*D2R),sa=Math.sin(al*D2R),Mf=mm3([[ca,sa,0],[-sa,ca,0],[0,0,1]],M),Mfi=inv3(Mf);
   return{ok:true,pts:DST.map(([u,v])=>{const[x,y]=ap3(Mfi,u,v);return[(x+.5)/W,(y+.5)/Hh]}),q:bestS/tot}}
+
+/* ---------- corrections, error reports, round & game history, replays ---------- */
+const pl=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// which turn a log entry belongs to
+function locate(S,i){for(const t of S.T)if(i>=t.a&&i<=t.b)return{p:t.p,round:t.round,k:i-t.a,t};
+  if(!S.over&&i>=S.ta&&i<G.log.length)return{p:S.cur,round:S.round,k:i-S.ta,t:null};return null}
+function dropLog(at,k){G.log.splice(at,k);marks=marks.filter(m=>m.li<at||m.li>=at+k);for(const m of marks)if(m.li>=at+k)m.li-=k}
+function insLog(at,k){G.log.splice(at,0,...Array.from({length:k},()=>({s:0,m:0,src:'gap'})));for(const m of marks)if(m.li>=at)m.li+=k}
+// correct dart i; the turns of the other players stay where they were
+function fixDart(i,d,pos){const e=G.log[i];if(!e)return;const S0=compute(),L0=locate(S0,i);if(!L0)return;
+  if(e.s===d.s&&e.m===d.m&&!pos){setStatus('Bez zmian: '+lab(d));return}
+  const was=e.was||{s:e.s,m:e.m};G.log[i]=Object.assign({},e,{s:d.s,m:d.m,was,fixed:Date.now()},pos?{pos}:{});
+  const t0=L0.t;if(t0){const t1=compute().T.find(t=>t.a===t0.a);
+    if(t1&&t1.b<t0.b)dropLog(t1.b+1,t0.b-t1.b);// the turn ends earlier now (bust or checkout): its later darts do not count
+    else if(t1&&t1.b>t0.b)insLog(t0.b+1,2-(t0.b-t0.a))}// no longer a bust: the darts not thrown count as misses
+  const m=marks.find(q=>q.li===i);if(m){m.l=lab(d);if(pos){m.x=pos.x;m.y=pos.y}}
+  const cl=e.id&&clips.get(e.id);if(cl){cl.l=lab(d);if(pos)cl.tip=[(pos.x-cl.b.sx)*cl.W/cl.b.sw,(pos.y-cl.b.sy)*cl.H/cl.b.sh]}
+  saveG();const S=compute();syncHistory(S);
+  const latest=!t0||t0===S0.T[S0.T.length-1];
+  if(latest&&!S.over){if(!S0.turn.length&&S.turn.length){waitPull=false;hideBanner();setStatus('Poprawiono – '+S.P[S.cur].name+' rzuca dalej')}
+    else if(S0.turn.length&&!S.turn.length){if(camOn){waitPull=true;setStatus('Tura zakończona – wyjmij lotki z tarczy')}turnEnded(S)}
+    else if(waitPull&&camOn&&calibrated)pullHTML(S,roundEnd(S)?roundSummary(S):null)}
+  speak('Poprawione: '+sayDart(d));renderPlay(S);camMode();draw();
+  if(e.id&&dets.some(x=>x.id===e.id))makeReport(i).then(r=>{if(r)setStatus('Poprawiono na '+lab(d)+' · zapisano raport błędu ('+REPS.length+')')}).catch(()=>{});
+  else setStatus('Poprawiono na '+lab(d))}
+let fxM=1,fxI=-1;
+function dartSheet(i){const S=compute(),L=locate(S,i),e=G.log[i];if(!L||!e)return;fxI=i;fxM=1;fixTap=-1;
+  const inB=camOn&&calibrated&&Hm&&(L.t===null||(waitPull&&L.t===S.T[S.T.length-1])),det=e.id&&dets.some(x=>x.id===e.id),cl=e.id&&clips.has(e.id);
+  const src={cam:'odczyt z kamery',tap:'wskazane na obrazie',kb:'wpisane',skip:'koniec tury bez rzutu',gap:'lotka nierzucona'}[e.src]||'wpisane';
+  openSheet(`<div class="shead"><h2>${esc(S.P[L.p].name)} · lotka ${L.k+1}</h2><button type="button" data-close>Zamknij</button></div>
+    <p>Runda ${L.round}: <b>${lab(e)}</b>${e.was?` (odczyt: ${lab(e.was)})`:''} · ${src}</p>
+    ${cl?`<button type="button" class="ghost slim" data-rpd="${e.id}">▶ Powtórka rzutu</button>`:''}
+    <h3>Co powinno być?</h3>
+    <div class="mult" id="fxMult">${[1,2,3].map(m=>`<button type="button" data-fxm="${m}"${m===1?' class="on"':''}>${['','Pojedyncze','Podwójne','Potrójne'][m]}</button>`).join('')}</div>
+    <div class="keys">${Array.from({length:20},(_,k)=>`<button type="button" data-fxs="${k+1}">${k+1}</button>`).join('')}<button type="button" data-fxs="25" id="fx25">25</button><button type="button" data-fxb="1" class="w2">Bull 50</button><button type="button" data-fx0="1" class="w2">Pudło</button></div>
+    ${inB?'<button type="button" class="ghost" data-fxtap>Wskaż miejsce wbicia na obrazie</button>':''}
+    <p class="note">${det?'Po poprawce aplikacja zapisze raport błędu: zdjęcie tej lotki z danymi odczytu (przycisk „Błędy odczytu” w panelu kamery).':'Poprawka zmieni wynik tej lotki.'}</p>`)}
+function sheetExtra(e){const t=e.target;
+  const fm=t.closest('[data-fxm]');if(fm){fxM=+fm.dataset.fxm;document.querySelectorAll('#fxMult button').forEach(b=>b.classList.toggle('on',+b.dataset.fxm===fxM));const k=$('#fx25');if(k)k.disabled=fxM===3;return}
+  const fs=t.closest('[data-fxs]');if(fs){const v=+fs.dataset.fxs;closeSheet();fixDart(fxI,{s:v,m:v===25?Math.min(fxM,2):fxM});return}
+  if(t.closest('[data-fxb]')){closeSheet();fixDart(fxI,{s:25,m:2});return}
+  if(t.closest('[data-fx0]')){closeSheet();fixDart(fxI,{s:0,m:0});return}
+  if(t.closest('[data-fxtap]')){closeSheet();if(tab!=='cam')selectTab('cam');fixTap=fxI;setStatus('Dotknij na obrazie miejsca, w które wbiła się lotka');return}
+  const rp=t.closest('[data-rpd]');if(rp){playClips([+rp.dataset.rpd]);return}
+  const ra=t.closest('[data-rpa]');if(ra){playClips(JSON.parse(ra.dataset.rpa));return}
+  const dd=t.closest('[data-dart]');if(dd){dartSheet(+dd.dataset.dart);return}
+  if(t.closest('[data-hist]')){historySheet();return}
+  if(t.closest('[data-games]')){gamesSheet();return}
+  const gd=t.closest('[data-game]');if(gd){gameDetail(+gd.dataset.game);return}
+  const gx=t.closest('[data-gdel]');if(gx){LS.set('history',LS.get('history',[]).filter(h=>h.id!==+gx.dataset.gdel));renderHome();gamesSheet();return}
+  if(t.closest('[data-repshare]')){shareReps(REPS);return}
+  if(t.closest('[data-repclr]')){if(confirm('Usunąć wszystkie raporty błędów?')){REPS.forEach(dropURL);REPS=[];repDB.clear().catch(()=>{});repBtn();closeSheet()}return}
+  const r1=t.closest('[data-repone]');if(r1){const r=REPS.find(x=>x.id===+r1.dataset.repone);if(r)shareReps([r]);return}
+  const rd=t.closest('[data-repdel]');if(rd){const id=+rd.dataset.repdel,r=REPS.find(x=>x.id===id);if(r)dropURL(r);REPS=REPS.filter(x=>x.id!==id);repDB.del(id).catch(()=>{});repBtn();REPS.length?repSheet():closeSheet();return}}
+
+/* --- error reports: a JPEG (before | after, the dart enlarged, what was found) with all reading data embedded as JPEG comments --- */
+let REPS=[];const repURL=new Map();
+const repDB=(()=>{let pr=null;const open=()=>pr||(pr=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('no idb'));const q=indexedDB.open('dartomat',1);
+    q.onupgradeneeded=()=>q.result.createObjectStore('rep',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
+  const tx=(md,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('rep',md),r=f(t.objectStore('rep'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
+  return{all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:id=>tx('readwrite',s=>s.delete(id)),clear:()=>tx('readwrite',s=>s.clear())}})();
+repDB.all().then(a=>{REPS=(a||[]).sort((x,y)=>x.id-y.id);repBtn()}).catch(()=>{});
+function repBtn(){const b=$('#repBtn');b.hidden=!REPS.length;b.textContent='Błędy odczytu ('+REPS.length+')'}
+$('#repBtn').onclick=()=>repSheet();
+const urlOf=r=>{if(!repURL.has(r.id))repURL.set(r.id,URL.createObjectURL(r.blob));return repURL.get(r.id)};
+const dropURL=r=>{const u=repURL.get(r.id);if(u){URL.revokeObjectURL(u);repURL.delete(r.id)}};
+function repSheet(){openSheet(`<div class="shead"><h2>Błędy odczytu</h2><button type="button" data-close>Zamknij</button></div>
+  <p class="note">Każdy raport to zdjęcie lotki z zapisanymi danymi odczytu. Wyślij je do rozmowy z Claude albo mailem, żeby można było poprawić rozpoznawanie. Komunikatory (WhatsApp, Messenger) zmniejszają zdjęcia i gubią zapisane w nich dane.</p>
+  <div class="row"><button type="button" data-repshare>Udostępnij wszystkie</button><button type="button" data-repclr>Usuń wszystkie</button></div>
+  <div class="reps">${REPS.slice().reverse().map(r=>`<figure><img src="${urlOf(r)}" alt="Raport: odczyt ${esc(r.read)}, powinno być ${esc(r.truth)}" loading="lazy"><figcaption><span>${esc(r.read)} → <b>${esc(r.truth)}</b> · ${new Date(r.t).toLocaleString('pl-PL')}</span><button type="button" data-repone="${r.id}">Udostępnij</button><button type="button" data-repdel="${r.id}">Usuń</button></figcaption></figure>`).join('')}</div>`)}
+async function shareReps(list){if(!list.length)return;const files=list.map(r=>new File([r.blob],`dartomat-blad-${r.id}.jpg`,{type:'image/jpeg'}));
+  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:'Dartomat – błędy odczytu'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);await sleep(400)}}
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
+const bitsB64=a=>{const o=new Uint8Array(Math.ceil(a.length/8));for(let k=0;k<a.length;k++)if(a[k])o[k>>3]|=1<<(k&7);return b64(o)};
+async function withCOM(blob,txt){const a=new Uint8Array(await blob.arrayBuffer()),te=new TextEncoder(),u=te.encode(txt),CH=65000,n=Math.ceil(u.length/CH),parts=[a.subarray(0,2)];
+  for(let k=0;k<n;k++){const h=te.encode('DARTOMAT '+(k+1)+'/'+n+'\n'),b=u.subarray(k*CH,(k+1)*CH),L=2+h.length+b.length,seg=new Uint8Array(2+L);
+    seg[0]=255;seg[1]=254;seg[2]=L>>8;seg[3]=L&255;seg.set(h,4);seg.set(b,4+h.length);parts.push(seg)}
+  parts.push(a.subarray(2));return new Blob(parts,{type:'image/jpeg'})}
+// outline of a board field (for the corrected value) in image coordinates
+function fieldPath(x,Hh,d,toP){if(!d.m)return;const i=SEG.indexOf(d.s),a0=i*18-9,a1=i*18+9,R=d.s===25?(d.m===2?[[0,6.35,0,360]]:[[6.35,15.9,0,360]]):d.m===2?[[162,170,a0,a1]]:d.m===3?[[99,107,a0,a1]]:[[15.9,99,a0,a1],[107,162,a0,a1]];
+  for(const[r0,r1,b0,b1]of R){x.beginPath();const st=Math.max(1,(b1-b0)/24);let k=0;for(let a=b0;a<=b1+1e-6;a+=st,k++){const[X,Y]=toP(...apH(Hh,r1*Math.sin(a*D2R),-r1*Math.cos(a*D2R)));k?x.lineTo(X,Y):x.moveTo(X,Y)}
+    for(let a=b1;a>=b0-1e-6;a-=st){const[X,Y]=toP(...apH(Hh,r0*Math.sin(a*D2R),-r0*Math.cos(a*D2R)));x.lineTo(X,Y)}x.closePath();x.stroke()}}
+async function makeReport(i){const e=G.log[i],det=e&&dets.find(x=>x.id===e.id);if(!det)return null;
+  const S=compute(),L=locate(S,i),P=L?S.P[L.p]:null,cb=det.crop,Dg=det.dbg||{},W1=2*det.pw,zf=(Math.max(W1,1260)-16)/3/Math.max(cb.w,cb.h),
+    Z=zf>=2?Math.min(4,Math.floor(zf)):Math.max(1,zf),cw=Math.round(cb.w*Z),chh=Math.round(cb.h*Z);
+  const toA=(X,Y)=>[(X-det.rx)*det.pw/det.rw-.5,(Y-det.ry)*det.ph/det.rh-.5];// video px → analysis px
+  const Wd=Math.max(W1,3*cw+16);let fs=Math.max(13,Math.round(Wd/85));
+  const read=lab(e.was||e),truth=lab(e),tA=Dg.tip||toA(det.x,det.y),pA=e.pos?toA(e.pos.x,e.pos.y):null,f1=v=>v==null?'-':(+v).toFixed(1);
+  const lines=[`Odczyt: ${read} → powinno być: ${truth} · ${new Date(det.t).toLocaleString('pl-PL')} · ${GAMES[G.game].n}${L?` · runda ${L.round} · ${P.name} · lotka ${L.k+1}`:''}`,
+    `grot ${f1(det.x)},${f1(det.y)} px = ${f1(det.u)},${f1(det.v)} mm (r ${f1(Math.hypot(det.u,det.v))})`+(e.pos?` · wskazano ${f1(e.pos.x)},${f1(e.pos.y)} px = ${f1(e.pos.u)},${f1(e.pos.v)} mm · różnica ${f1(Math.hypot(e.pos.u-det.u,e.pos.v-det.v))} mm`:'')+` · ${det.pxmm.toFixed(2)} px/mm`,
+    `cal ${JSON.stringify(det.cal.map(p=>p.map(v=>+v.toFixed(4))))} ${det.vw}x${det.vh} roi ${[det.rx,det.ry,det.rw,det.rh].join(',')} analiza ${det.pw}x${det.ph} reg ${det.reg||'-'}`,
+    `linia S ${Dg.S} kier ${Dg.u} l ${Dg.l} R ${Dg.R} aP ${Dg.aP} aM ${Dg.aM} last ${Dg.last} sg ${Dg.sg} sD ${Dg.sD} sM ${Dg.sM} str ${Dg.str} dev ${Dg.dev} N ${Dg.N} NB ${Dg.NB} tipK ${Dg.tipK}`,
+    `T ${det.T} A ${det.A} zmian ${det.cnt} ce ${det.ce} czułość ${det.sens} lotki wcześniej: ${det.marks.map(m=>m.l).join(', ')||'-'}`];
+  const legend='przed · po · zmiany (czerwone: zmiana, żółte: może być lotka, białe: zarodek, niebieskie: wcześniejsze lotki) · turkus: znaleziony grot · zielony: poprawka';
+  const c=document.createElement('canvas');c.width=Wd;let x=c.getContext('2d');x.font=fs+'px sans-serif';const mw=Math.max(...[legend,...lines].map(t=>x.measureText(t).width));
+  if(mw>Wd-12)fs=Math.max(9,Math.floor(fs*(Wd-12)/mw));const lh=fs+5;c.height=det.ph+10+chh+fs+6+lines.length*lh+10;x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+  const img=(a,X0,Y0,w,h,o)=>{const id=x.createImageData(w,h);for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const s=3*((Y0+y)*det.pw+X0+xx),q=4*(y*w+xx);id.data[q]=a[s];id.data[q+1]=a[s+1];id.data[q+2]=a[s+2];id.data[q+3]=255}return id};
+  x.putImageData(img(det.r,0,0,det.pw,det.ph),0,0);x.putImageData(img(det.g,0,0,det.pw,det.ph),det.pw,0);
+  x.fillStyle='rgba(255,0,0,.35)';for(const k of det.pix)x.fillRect(det.pw+k%det.pw,(k/det.pw)|0,1,1);
+  const vToP=o=>(X,Y)=>{const[a,b]=toA(X,Y);return[o+a+.5,b+.5]};
+  x.strokeStyle='rgba(255,230,0,.5)';x.lineWidth=1;for(const o of[0,det.pw])for(const r of[6.35,15.9,99,107,162,170]){x.beginPath();for(let a=0;a<=360;a+=3){const[X,Y]=vToP(o)(...apH(det.Hi,r*Math.sin(a*D2R),-r*Math.cos(a*D2R)));a?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}
+  x.strokeStyle='#3f3';x.lineWidth=2;if(pA){x.beginPath();x.arc(det.pw+pA[0]+.5,pA[1]+.5,6,0,7);x.stroke()}else fieldPath(x,det.Hi,e,vToP(det.pw));
+  x.strokeStyle='#0ff';x.beginPath();x.arc(det.pw+tA[0]+.5,tA[1]+.5,5,0,7);x.stroke();
+  // row 2: the dart enlarged – before | after | changes (red: changed, yellow: may seed a dart, white: seed blob, blue: older darts, magenta: line searched)
+  const Y2=det.ph+10,cv2=document.createElement('canvas');cv2.width=cb.w;cv2.height=cb.h;const x2=cv2.getContext('2d');x.imageSmoothingEnabled=Z<2;
+  const panel=(a,k)=>{x2.putImageData(img(a,cb.x0,cb.y0,cb.w,cb.h),0,0);x.drawImage(cv2,k*(cw+8),Y2,cw,chh)};panel(det.r,0);panel(det.g,1);
+  const ch=x2.createImageData(cb.w,cb.h);for(let k=0;k<cb.w*cb.h;k++){const xx=k%cb.w,yy=(k/cb.w)|0,s=3*((cb.y0+yy)*det.pw+cb.x0+xx),gv=(det.g[s]+det.g[s+1]+det.g[s+2])/9,q=4*k;
+    let r=gv,g=gv,b=gv;if(cb.old[k]){b=gv+90}if(cb.bin[k]){r=230;g=40;b=40}if(cb.sol[k]){r=255;g=210;b=0}if(cb.seed[k]){r=g=b=255}ch.data[q]=r;ch.data[q+1]=g;ch.data[q+2]=b;ch.data[q+3]=255}
+  x2.putImageData(ch,0,0);x.drawImage(cv2,2*(cw+8),Y2,cw,chh);
+  const cP=(a,b,k)=>[k*(cw+8)+(a-cb.x0+.5)*Z,Y2+(b-cb.y0+.5)*Z];
+  for(let k=0;k<3;k++){if(Dg.u&&Dg.S){x.strokeStyle='rgba(255,0,255,.7)';x.lineWidth=1;x.beginPath();const sg=Dg.sg||1,[a,b]=cP(Dg.S[0],Dg.S[1],k),[a2,b2]=cP(Dg.S[0]+sg*Dg.u[0]*Dg.R,Dg.S[1]+sg*Dg.u[1]*Dg.R,k);x.moveTo(a,b);x.lineTo(a2,b2);x.stroke()}
+    x.strokeStyle='#0ff';x.lineWidth=2;x.beginPath();x.arc(...cP(tA[0],tA[1],k),Math.max(5,3*Z),0,7);x.stroke();
+    if(pA){x.strokeStyle='#3f3';x.beginPath();x.arc(...cP(pA[0],pA[1],k),Math.max(5,3*Z),0,7);x.stroke()}}
+  x.fillStyle='#fff';x.font=fs+'px sans-serif';const Y3=Y2+chh+fs+6;x.fillText(legend,6,Y3);
+  lines.forEach((t,k)=>x.fillText(t,6,Y3+(k+1)*lh));
+  const png=(a)=>{x2.putImageData(img(a,cb.x0,cb.y0,cb.w,cb.h),0,0);return cv2.toDataURL('image/jpeg',.95)};// near-lossless and 3× smaller than PNG
+  const info={app:'dartomat',v:1,id:det.id,t:det.t,fixedAt:e.fixed||Date.now(),read,truth,pos:e.pos||null,game:G.game,opts:{start:G.opts.start,in:G.opts.in,out:G.opts.out},round:L&&L.round,dart:L&&L.k+1,
+    tip:{x:det.x,y:det.y,u:det.u,v:det.v},pxmm:det.pxmm,cal:det.cal,vw:det.vw,vh:det.vh,roi:[det.rx,det.ry,det.rw,det.rh],pw:det.pw,ph:det.ph,cam:det.cam,rg:det.rg,T:det.T,A:det.A,cnt:det.cnt,ce:det.ce,k:det.k,sens:det.sens,
+    marks:det.marks,dbg:Dg,crop:{x0:cb.x0,y0:cb.y0,w:cb.w,h:cb.h,before:png(det.r),after:png(det.g),bin:bitsB64(cb.bin),sol:bitsB64(cb.sol),seed:bitsB64(cb.seed),old:bitsB64(cb.old)}};
+  const jpg=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(!jpg)return null;
+  const rep={id:Date.now(),t:Date.now(),read,truth,blob:await withCOM(jpg,JSON.stringify(info))};REPS.push(rep);while(REPS.length>40)dropURL(REPS.shift());repBtn();repDB.put(rep).catch(()=>{});return rep}
+
+/* --- round and game history --- */
+const withGame=(g,f)=>{const s=G;G=g;try{return f()}finally{G=s}};
+function syncHistory(S){if(S.over){const h=LS.get('history',[]),e={id:G.hid||Date.now(),t:Date.now(),game:G.game,opts:{start:G.opts.start,in:G.opts.in,out:G.opts.out,rounds:G.opts.rounds,skip:G.opts.skip},
+      players:G.players,log:G.log.map(d=>[d.s,d.m]),w:S.over.w};G.hid=e.id;saveG();const k=h.findIndex(x=>x.id===e.id);if(k>=0)h[k]=e;else h.unshift(e);LS.set('history',h.slice(0,40))}
+  else if(G.hid){LS.set('history',LS.get('history',[]).filter(x=>x.id!==G.hid));delete G.hid;saveG()}}
+const tSum=t=>G.log.slice(t.a,t.b+1).reduce((a,d)=>a+val(d),0);
+function statsHTML(S){return'<div class="st">'+S.P.map((q,i)=>{const ts=S.T.filter(t=>t.p===i),best=ts.filter(t=>!t.bust).reduce((m,t)=>Math.max(m,tSum(t)),0);
+    return`<div><b>${esc(q.name)}</b><span>${G.game==='cricket'||G.game==='atc'?subVal(q):subVal(q)+' · najlepsza tura '+best} · ${q.darts} ${pl(q.darts,'lotka','lotki','lotek')}</span></div>`}).join('')+'</div>'}
+function roundsHTML(S,edit){const ts=S.T.slice();if(!S.over&&S.turn.length)ts.push({p:S.cur,a:S.ta,b:G.log.length-1,round:S.round,cur:true});
+  if(!ts.length)return'<p class="note">Jeszcze nie było rzutów.</p>';
+  const by=new Map();for(const t of ts){if(!by.has(t.round))by.set(t.round,[]);by.get(t.round).push(t)}
+  const chip=i=>{const d=G.log[i],c=d.was?' class="fx"':d.src==='gap'?' class="gap"':'';const t=d.m?lab(d):'0';return edit?`<button type="button" data-dart="${i}"${c} aria-label="Popraw: ${lab(d)}">${t}</button>`:`<span${c} title="${lab(d)}">${t}</span>`};
+  const tot=t=>{if(t.bust)return'FURA';if(G.game==='cricket')return G.log.slice(t.a,t.b+1).reduce((a,d)=>a+(CR.includes(d.s)?d.m:0),0)+'×';if(G.game==='atc')return'';return tSum(t)};
+  const aft=t=>t.cur?'':G.game==='x01'?t.v:G.game==='atc'?'cel '+t.v:t.v;
+  const head=G.game==='x01'?['Tura','Zostało']:G.game==='cricket'?['Znaki','Punkty']:G.game==='atc'?['','Cel']:['Tura','Razem'];
+  return[...by.entries()].reverse().map(([r,a])=>`<div class="rd"><h3>Runda ${r}</h3>${a.map(t=>`<div class="tr${t.cur?' cur':''}"><b>${esc(S.P[t.p].name)}</b><div class="dc">${Array.from({length:t.b-t.a+1},(_,k)=>chip(t.a+k)).join('')}</div><span class="tt" title="${head[0]}">${tot(t)}</span><span class="ta" title="${head[1]}">${aft(t)}</span></div>`).join('')}</div>`).join('')}
+function historySheet(){const S=compute();openSheet(`<div class="shead"><h2>Historia rund</h2><button type="button" data-close>Zamknij</button></div>${statsHTML(S)}
+  <p class="note">Najnowsza runda na górze. Dotknij lotki, aby poprawić jej wynik.</p>${roundsHTML(S,true)}`)}
+$('#gamesBtn').onclick=()=>gamesSheet();
+const gameName=e=>e.game==='x01'?'X01 '+e.opts.start:e.game==='hs'?'Najwięcej punktów · '+e.opts.rounds+' rund':GAMES[e.game].n;
+const asGame=e=>({game:e.game,opts:Object.assign({start:501,in:'s',out:'d',rounds:7,skip:false},e.opts),players:e.players,log:e.log.map(([s,m])=>({s,m}))});
+function gamesSheet(){const h=LS.get('history',[]);openSheet(`<div class="shead"><h2>Historia gier</h2><button type="button" data-close>Zamknij</button></div>${h.length?h.map(e=>{const S=withGame(asGame(e),compute),nr=S.round-(S.over&&!S.turn.length?1:0);
+    return`<button type="button" class="hg" data-game="${e.id}"><b>${gameName(e)} · wygrywa ${esc(e.w.map(i=>e.players[i]).join(' i '))}</b><small>${new Date(e.t).toLocaleString('pl-PL')} · ${nr} ${pl(nr,'runda','rundy','rund')}</small><span>${S.P.map(q=>esc(q.name)+': '+withGame(asGame(e),()=>mainVal(q))).join(' · ')}</span></button>`}).join(''):'<p>Nie ma jeszcze zakończonych gier.</p>'}`)}
+function gameDetail(id){const e=LS.get('history',[]).find(x=>x.id===id);if(!e)return gamesSheet();
+  withGame(asGame(e),()=>{const S=compute();openSheet(`<div class="shead"><h2>${gameName(e)}</h2><button type="button" data-games>Wróć</button></div><p>${new Date(e.t).toLocaleString('pl-PL')} · wygrywa <b>${esc(e.w.map(i=>e.players[i]).join(' i '))}</b></p>
+    ${statsHTML(S)}${roundsHTML(S,false)}<div class="row" style="margin-top:16px"><button type="button" data-gdel="${e.id}">Usuń z historii</button><button type="button" data-close>Zamknij</button></div>`)})}
+// spoken and shown after every full round: who leads and how much is missing to win
+function roundSummary(S){const P=S.P,n=P.length,r=S.round-1,g=G.game,names=a=>a.map(q=>q.name).join(' i '),pk=v=>v+' '+pl(v,'punkt','punkty','punktów');
+  if(g==='x01'){const s=[...P].sort((a,b)=>a.rem-b.rem),top=s.filter(q=>q.rem===s[0].rem);
+    if(n===1)return{say:`Koniec rundy ${r}. Do końca ${s[0].rem}.`,show:`Runda ${r} · do końca ${s[0].rem}`};
+    const head=top.length>1?`Remis na prowadzeniu: ${names(top)}, po ${s[0].rem} do końca.`:`Prowadzi ${s[0].name}, do wygranej brakuje ${s[0].rem}.`;
+    return{say:`Koniec rundy ${r}. ${head} ${n<=4?s.slice(top.length).map(q=>q.name+': '+q.rem+'.').join(' '):''}`.trim(),show:`Po rundzie ${r} prowadzi ${names(top)} · do wygranej ${s[0].rem}`}}
+  if(g==='cricket'){const cl=q=>CR.filter(k=>q.marks[k]>=3).length,s=[...P].sort((a,b)=>b.pts-a.pts||cl(b)-cl(a)),top=s.filter(q=>q.pts===s[0].pts&&cl(q)===cl(s[0])),open=CR.filter(k=>s[0].marks[k]<3).map(k=>k===25?'bull':k);
+    const ot=open.length?`Do zamknięcia: ${open.join(', ')}.`:'Wszystko zamknięte.';
+    const head=n===1?pk(s[0].pts)+'.':top.length>1?`Remis: ${names(top)}, po ${pk(s[0].pts)}.`:`Prowadzi ${s[0].name}, ${pk(s[0].pts)}.`;
+    return{say:`Koniec rundy ${r}. ${head} ${ot}`,show:`Po rundzie ${r}: ${n>1?'prowadzi '+names(top)+' · ':''}${s[0].pts} pkt · do zamknięcia: ${open.join(', ')||'nic'}`}}
+  if(g==='atc'){const left=q=>q.t<=20?22-q.t:1,s=[...P].sort((a,b)=>left(a)-left(b)),top=s.filter(q=>left(q)===left(s[0])),L=left(s[0]),tg=s[0].t<=20?s[0].t:'bull',lt=`${L} ${pl(L,'cel','cele','celów')}`;
+    const head=n===1?`Cel ${tg}, do końca ${lt}.`:top.length>1?`Remis: ${names(top)}, cel ${tg}.`:`Prowadzi ${s[0].name}, cel ${tg}. Do wygranej ${lt}.`;
+    return{say:`Koniec rundy ${r}. ${head}`,show:`Po rundzie ${r}: ${n>1?'prowadzi '+names(top)+' · ':''}cel ${tg} · do wygranej ${lt}`}}
+  const s=[...P].sort((a,b)=>b.pts-a.pts),top=s.filter(q=>q.pts===s[0].pts),left=G.opts.rounds-r,lt=left>0?`${pl(left,'Została','Zostały','Zostało')} ${left} ${pl(left,'runda','rundy','rund')}.`:'';
+  const head=n===1?pk(s[0].pts)+'.':top.length>1?`Remis: ${names(top)}, po ${pk(s[0].pts)}.`:`Prowadzi ${s[0].name}, ${pk(s[0].pts)}, przewaga ${s[0].pts-s[1].pts}.`;
+  return{say:`Koniec rundy ${r}. ${head} ${lt}`.trim(),show:`Po rundzie ${r}: ${n>1?'prowadzi '+names(top)+' · ':''}${s[0].pts} pkt${n>1&&top.length===1?' · przewaga '+(s[0].pts-s[1].pts):''} · ${lt.replace('.','').toLowerCase()}`}}
+
+/* --- replays: the last ~2 s of the board area kept as small frames; a detected throw keeps its frames (about 1 s) --- */
+let rbuf=[],rbBox=null,rbId=0,rbBusy=false,rbLast=0;const clips=new Map();
+function rbBoxCalc(){rbuf.forEach(f=>f.bm.close&&f.bm.close());rbuf=[];if(!Hi){rbBox=null;return}let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(let k=0;k<36;k++){const t=k*10*D2R,[x,y]=apH(Hi,250*Math.sin(t),-250*Math.cos(t));x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(vw,Math.ceil(x1));y1=Math.min(vh,Math.ceil(y1));const sw=x1-x0,sh=y1-y0;if(sw<16||sh<16){rbBox=null;return}
+  const s=Math.min(1,420/Math.max(sw,sh));rbBox={sx:x0,sy:y0,sw,sh,W:Math.round(sw*s),H:Math.round(sh*s)}}
+function rbFrame(){const now=performance.now();if(rbBusy||now-rbLast<45||!calibrated||!rbBox||document.hidden||!cfg.replay||!window.createImageBitmap)return;rbBusy=true;rbLast=now;const b=rbBox;
+  createImageBitmap(video,b.sx,b.sy,b.sw,b.sh,{resizeWidth:b.W,resizeHeight:b.H,resizeQuality:'medium'}).then(bm=>{if(b!==rbBox){bm.close();return}rbuf.push({t:now,bm});while(rbuf.length&&now-rbuf[0].t>2400)rbuf.shift().bm.close()}).catch(()=>{}).finally(()=>{rbBusy=false})}
+function rbStart(){rbStop();if(video.requestVideoFrameCallback){const f=()=>{if(!camOn)return;rbFrame();rbId=video.requestVideoFrameCallback(f)};rbId=video.requestVideoFrameCallback(f)}else rbId=-setInterval(rbFrame,50)}
+function rbStop(){if(rbId>0&&video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(rbId);else if(rbId<0)clearInterval(-rbId);rbId=0;rbuf.forEach(f=>f.bm.close&&f.bm.close());rbuf=[]}
+async function saveClip(id,x,y,l){const b=rbBox;if(!b||!cfg.replay)return;const win=(a,z)=>rbuf.filter(f=>f.t>=burst0-a&&f.t<=lastMot+z).slice(-32);
+  let fr=win(450,350);if(fr.length<3)fr=win(1500,800);if(fr.length<3)return;
+  // copy now: the ring buffer drops old frames while the copies are being compressed
+  const cs=fr.map(f=>{const c=document.createElement('canvas');c.width=b.W;c.height=b.H;c.getContext('2d').drawImage(f.bm,0,0);return{t:f.t,c}}),out=[];
+  for(const q of cs){const bl=await new Promise(r=>q.c.toBlob(r,'image/jpeg',.72));if(bl)out.push({t:q.t,blob:bl})}
+  if(out.length<3)return;clips.set(id,{fr:out,tip:[(x-b.sx)*b.W/b.sw,(y-b.sy)*b.H/b.sh],l,W:b.W,H:b.H,b});while(clips.size>36)clips.delete(clips.keys().next().value);
+  if(waitPull&&camOn&&!$('#pull').hidden&&!$('#pull').querySelector('[data-rpt]')){const S=compute();pullHTML(S,roundEnd(S)?roundSummary(S):null)}}
+let rpTok=0;
+async function playClips(ids){const it=ids.map(id=>clips.get(id)).filter(Boolean);if(!it.length)return;const tok=++rpTok;
+  openSheet(`<div class="shead"><h2>Powtórka</h2><button type="button" data-close>Zamknij</button></div><canvas id="rpc" class="rp" width="${it[0].W}" height="${it[0].H}"></canvas><p class="status" id="rpt"></p><div class="row"><button type="button" data-rpa='${JSON.stringify(ids)}'>Jeszcze raz</button></div>`);
+  const c=$('#rpc'),x=c.getContext('2d'),alive=()=>tok===rpTok&&!$('#sheet').hidden&&document.body.contains(c);
+  for(const[k,cl]of it.entries()){if(!alive())return;let bms;try{bms=await Promise.all(cl.fr.map(f=>createImageBitmap(f.blob)))}catch(e){return}
+    c.width=cl.W;c.height=cl.H;$('#rpt').textContent=(it.length>1?`Lotka ${k+1} z ${it.length}`:'Rzut')+' · zwolnione 3×';
+    for(let j=0;j<bms.length&&alive();j++){x.setTransform(1,0,0,1,0,0);x.drawImage(bms[j],0,0);await sleep(Math.min(260,Math.max(60,3*(j<bms.length-1?cl.fr[j+1].t-cl.fr[j].t:50))))}
+    const fin=bms[bms.length-1],[tx,ty]=cl.tip,T0=performance.now(),rr=Math.max(7,cl.W/40);
+    while(alive()){const q=Math.min(1,(performance.now()-T0)/900),z=1+1.6*q*q*(3-2*q);x.setTransform(z,0,0,z,tx*(1-z),ty*(1-z));x.drawImage(fin,0,0);x.setTransform(1,0,0,1,0,0);
+      if(q>=1){x.lineWidth=3;x.strokeStyle='#ffe14d';x.beginPath();x.arc(tx,ty,rr,0,7);x.stroke();x.font=`700 ${Math.round(cl.W/9)}px Barlow Condensed,sans-serif`;x.textAlign='center';x.lineWidth=5;x.strokeStyle='#000';
+        const ly=ty-rr*1.8>cl.W/9?ty-rr*1.8:ty+rr*1.8+cl.W/10;x.strokeText(cl.l,tx,ly);x.fillStyle='#fff';x.fillText(cl.l,tx,ly);$('#rpt').textContent=(it.length>1?`Lotka ${k+1} z ${it.length}: `:'Trafienie: ')+cl.l;break}
+      await new Promise(r=>requestAnimationFrame(r))}
+    await sleep(1300);bms.forEach(b=>b.close&&b.close())}}
 
 renderHome();
 }
