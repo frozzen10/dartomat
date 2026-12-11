@@ -10,6 +10,15 @@ Cała aplikacja to jeden plik: `index.html` (bez serwera i bez instalacji).
 
 Gracze (do 8) i ustawienia zapisują się w telefonie, a przerwaną grę można wznowić.
 
+**▶ Jak grać? (głosowo)** – pod wyborem gry. Lektor krok po kroku tłumaczy zasady na rysunku tarczy, na którym
+świecą omawiane pola: **Punktacja** (single, double, treble, bull), **Zasady** wybranej gry (z jej ustawieniami)
+i **Fachowe nazwy** (ton, 180, checkout, bust, madhouse, bed and breakfast, Shanghai, nine-darter; w Cricketcie
+mark, white horse, MPR). Slajdy przewijają się same w rytm głosu; jest pauza, cofanie i skok do rozdziału.
+Przy pierwszym starcie danej gry aplikacja sama proponuje to wyjaśnienie (albo „Graj od razu”).
+
+Ekran startowy mieści się bez przewijania: gra, jej opcje i gracze, a **Start gry** jest zawsze na dole.
+Odczyt (kamera / klawiatura), głos i powtórki są zwinięte w **Ustawieniach**.
+
 **Historia**: w trakcie gry przycisk **Historia** pokazuje wszystkie rundy z lotkami każdego gracza, średnie
 i najlepszą turę (tam też można poprawić odczyt). Skończone gry trafiają do **Historii gier** na ekranie startowym.
 
@@ -35,7 +44,7 @@ Otwórz adres w Chrome (Android) lub Safari (iPhone) i zezwól na kamerę. „Do
    i ile brakuje do wygranej (w X01 – ile punktów zostało każdemu).
 6. **▶ Powtórka** na planszy „Wyjmij lotki” odtwarza rzuty tury w zwolnionym tempie (3×) i przybliża punkt wbicia.
    Telefon trzyma w pamięci ostatnie ~2 s obrazu tarczy, więc nic nie jest nagrywane na stałe.
-   Powtórki można wyłączyć na ekranie startowym („Powtórki rzutów”).
+   Powtórki można wyłączyć w **Ustawieniach** na ekranie startowym („Powtórki rzutów”).
 
 ## Jak działa detekcja
 1. **Kalibracja**: skan znajduje pierścienie podwójne/potrójne i bull, wylicza homografię (obraz ↔ tarcza),
@@ -53,7 +62,9 @@ Otwórz adres w Chrome (Android) lub Safari (iPhone) i zezwól na kamerę. „Do
    niewidoczny – wtedy przeskakuje przerwę. Nowa lotka bywa częściowo schowana za piórkiem wcześniejszej:
    aplikacja pamięta, gdzie są wcześniejsze lotki, i zasłonięty odcinek nie kończy linii. Cienka stalowa igła
    grotu (ok. 2 mm, do ~2,5 cm) bywa za słaba dla zwykłego progu – za baryłką jest śledzona czulszym progiem
-   w wąskim pasie wzdłuż linii lotki. Cień lotki (ciemniej, ten sam kolor pola) nie jest brany za igłę.
+   w wąskim pasie, który biegnie w kierunku samej baryłki (lotka bywa lekko wygięta względem piórka).
+   Stal igły często tylko „szarzeje” pole pod spodem (kolor traci nasycenie, jasność prawie ta sama) –
+   to też liczy się jako igła. Cień lotki (ciemniej, ten sam kolor pola) nie jest brany za igłę.
    Za punkt wbicia bierze koniec linii po stronie tarczy.
    Ten punkt leży na płaszczyźnie tarczy, więc homografia daje dokładne pole i mnożnik.
 4. **Wyjęcie lotek**: aplikacja pamięta, gdzie była każda lotka z tury, i sprawdza, czy te miejsca znów wyglądają
@@ -71,10 +82,17 @@ nie pojawił się w symulacji żaden fałszywy rzut.
 - telefon nie na wprost, tylko z boku lub z dołu.
 
 ## Głos
-Aplikacja odczytuje trafienia jak sędzia: „potrójna dwudziestka”, „Ania, sto osiemdziesiąt!”, a gdy gracz ma
-zakończenie: „Rzuca Tomek. Zostało czterdzieści, podwójna dwudziestka”. Po rundzie: „Po ósmej rundzie prowadzi…”.
-Na ekranie startowym można wybrać **głos lektora** (domyślnie najlepszy polski głos w telefonie), **tempo mowy**
-i odsłuchać próbkę. Najnaturalniej brzmią głosy „online” i „rozszerzone/premium”:
+Aplikacja odczytuje trafienia jak sędzia: „potrójna dwudziestka!”, „Ania, sto osiemdziesiąt! Maksimum!”,
+a przed turą gracza, który może skończyć: „Rzuca Tomek. Zostało czterdzieści.” (sama droga do zakończenia jest
+tylko na ekranie, lektor jej nie powtarza). Po rundzie: „Po ósmej rundzie prowadzi…”.
+
+**Komentarze** (można wyłączyć): 180, potrójna dwudziestka i bull z emocją, dwie T20 w turze („Szansa na maksimum”),
+ton i 140+, Shanghai, „bed and breakfast” (20-5-1), tura bez punktów, powód fury („Za dużo”, „Zostałby jeden punkt”,
+„Trzeba skończyć na podwójnym”), a przy wygranej rodzaj zakończenia: jedną lotką („idealnie”), na bullu, madhouse
+(D1), big fish (170), wysokie zakończenie (100+). W Cricketcie: white horse, trzy potrójne.
+
+W **Ustawieniach** na ekranie startowym można wybrać **głos lektora** (domyślnie najlepszy polski głos w telefonie),
+**tempo mowy** i odsłuchać próbkę. Najnaturalniej brzmią głosy „online” i „rozszerzone/premium”:
 - **Android**: w Ustawieniach wyszukaj „Zamiana tekstu na mowę” (zwykle w Ułatwieniach dostępu) → silnik Google
   → ⚙ → Zainstaluj dane głosowe → polski i wybierz głos (przeglądarka używa głosu ustawionego w telefonie),
 - **iPhone**: Ustawienia → Dostępność → Zawartość mówiona → Głosy → Polski → pobierz głos w wersji rozszerzonej.
