@@ -26,7 +26,7 @@ button:disabled{opacity:.4;cursor:default}
 header{background:var(--grn);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(4vw,14px);position:sticky;top:0;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;font:700 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.5px}
 header button{background:transparent;border-color:#ffffff55;color:#fff}
-main{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 120px}
+main{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 12px}
 .hero{background:var(--grn);color:#fff;margin:0 calc(-1*max(4vw,14px));padding:18px max(4vw,14px) 26px;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:18px;align-items:center}
 .hero h1{font-size:clamp(34px,8vw,50px);line-height:1.02;margin:0 0 8px;text-wrap:balance}
 .hero p{margin:0;color:#d4e8dc;max-width:40ch}
@@ -165,24 +165,100 @@ canvas.rp{width:100%;height:auto;max-height:62vh;object-fit:contain;border-radiu
 .hl{animation:hlp 1.6s ease-in-out infinite}
 @keyframes hlp{50%{opacity:.6}}
 @media (prefers-reduced-motion:reduce){.hl{animation:none}}
+/* side menu: everything that is not needed at every throw */
+header{justify-content:flex-start}
+.hb{min-height:40px;width:44px;padding:0;display:grid;place-content:center;gap:4px}
+.hb i{display:block;width:20px;height:2px;background:#fff;border-radius:2px}
+.nav{position:fixed;inset:0;z-index:60;background:#0009;opacity:0;transition:opacity .2s}
+.nav[hidden]{display:none}.nav.open{opacity:1}
+.navp{position:absolute;left:0;top:0;bottom:0;width:min(88vw,380px);background:var(--bg);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .22s ease-out;box-shadow:8px 0 30px #0006}
+.nav.open .navp{transform:none}
+.navh{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--grn);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px 16px}
+.navh button{background:transparent;color:#fff;border-color:#ffffff55;min-width:44px;padding:0;font-size:22px}
+.navb{flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 14px calc(env(safe-area-inset-bottom) + 18px)}
+.ns{border-bottom:1px solid var(--line)}
+.nsh{width:100%;display:flex;align-items:center;gap:8px;background:transparent;border:0;border-radius:0;padding:10px 2px;min-height:52px;font:700 21px/1.1 "Barlow Condensed",sans-serif;text-align:left}
+.nsh small{flex:1;font:500 13px/1.2 Barlow,sans-serif;color:var(--mut);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nsh::after{content:'▾';color:var(--mut);font:15px Barlow,sans-serif;margin-left:auto}
+.ns.open .nsh::after{content:'▴'}
+.nsb{display:none;padding:0 0 14px}.ns.open .nsb{display:block}
+.nsb .opt:first-child{margin-top:0}
+.ni{display:flex;width:100%;align-items:center;gap:8px;text-align:left;margin-top:8px}
+.ni:first-child{margin-top:0}.ni small{color:var(--mut);font-weight:400}
+.camtools .row{margin-top:12px}.camtools .row button{flex:1 1 40%}.camtools[hidden]{display:none}
+.vprog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px}.vprog i{display:block;height:100%;width:0;background:var(--grn2);transition:width .3s}
+.nvst{font-size:14px;color:var(--mut);margin:8px 0 0}
+/* start screen on one page */
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+#home .hrow h2{margin:14px 0 8px}
+.chip.sm{min-height:36px;padding:0 12px;font-size:14px}
+#opts .opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
+#opts .opt>span{flex:0 0 76px;font-size:13px;line-height:1.2}
+#opts .chips{gap:6px}#opts .chip{min-height:40px;padding:0 12px}
+#opts .note{margin-top:4px}
+.pch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:30vh;overflow:auto}
+.pp{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:999px;padding-left:10px}
+.pp i{font:700 16px "Barlow Condensed",sans-serif;font-style:normal;color:var(--mut)}
+.pp button{border:0;background:transparent;min-height:40px;padding:0 8px;border-radius:999px;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp .x{color:var(--mut);font-size:19px;padding:0 12px 0 6px}
+.pch small{flex-basis:100%;color:var(--mut);font-size:13px}
+#home form.add input,#home form.add button{min-height:44px}
+@media (max-height:780px){.hero{display:none}#home .hrow h2{margin-top:10px}}
+@media (max-height:700px){#home h2{margin:8px 0 6px}#home .hrow h2{margin-top:6px}.game{min-height:50px;padding:7px 12px}.games{gap:8px}#opts .opt{margin-top:6px}}
+/* play on one page: the camera (or the keypad) takes whatever height is left */
+body.playing{overflow:hidden}
+body.playing main{padding-bottom:0}
+body.playing #play{display:flex;flex-direction:column;height:var(--ph,auto)}
+#play>*{flex:none}
+#play .sb{margin-top:8px}#play .pc{padding:5px 10px;min-width:92px}#play .pc .num{font-size:24px}#play .pc small{font-size:12px}
+#play .now{margin-top:8px;padding:10px 14px}#play .big{font-size:clamp(56px,16vw,92px)}
+#play .slot{height:46px}
+#play .tabs{margin-top:8px}#play .tab{min-height:38px}
+#play #kb{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:8px}
+#play #kb .keys{flex:1;min-height:0;grid-auto-rows:minmax(38px,62px)}#play #kb .keys button{min-height:0}
+#play #cam{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:8px}
+#play #kb[hidden],#play #cam[hidden]{display:none}
+#play .camwrap,#play .camwrap.tall,#play .camwrap.throw{flex:1;min-height:150px;height:auto}
+body.cam #play .now{padding:6px 14px 8px}body.cam #play .big{font-size:clamp(46px,13vw,68px)}body.cam #play .slot{height:42px}
+body.cam #play .pc{padding:3px 10px}body.cam #play .pc .num{font-size:21px}
+.camwrap .status{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px);margin:0;min-height:0;z-index:3;pointer-events:none;background:#000b;color:#fff;font-size:14px;line-height:1.3;border-radius:8px;padding:4px 9px}
+.camwrap .status:empty,.camwrap:has(.pull:not([hidden])) .status{display:none}
+#play .ct td,#play .ct th{padding:1px 6px}#play .ct svg{width:22px;height:22px}#play .ct td.n{font-size:18px}
+@media(max-width:600px){#play .slots{grid-template-columns:repeat(3,58px)}}
+.actions{gap:6px}.actions button{padding:0 6px;line-height:1.15;font-size:15px}
+/* correction: the right field in one or two taps */
+.dsel{display:flex;gap:6px;margin-top:4px}
+.dsel button{flex:1;display:grid;padding:4px 6px;font-size:13px;font-weight:500;line-height:1.1;color:var(--mut)}
+.dsel button b{font:700 22px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
+.dsel button.on{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.dsel button.fx b{color:var(--red)}
+.fxnow{margin:10px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.sugg{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.sugg span{font-weight:600;color:var(--mut)}
+.sugg button{min-height:52px;min-width:62px;font:700 24px "Barlow Condensed",sans-serif;border:2px solid var(--grn2)}
+.sheet .keys button{min-height:44px}.sheet h3.fxh{margin:12px 0 0;font-size:15px;color:var(--mut)}
+.nsb .opt.inl{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;justify-content:space-between}.nsb .opt.inl>span{flex:1;min-width:0}.nsb .opt.inl .chips{flex:0 0 auto}
+.nsb .oh{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}.nsb .oh .chip{min-height:32px}
+.nsb .chip{min-height:38px}.nsb .opt{margin-top:10px}#nvPre:empty{display:none}
+.nsb .chip{padding:0 11px}
+@media(max-height:760px){.navh{padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:4px}.nsh{min-height:44px;padding:6px 2px}.nsb .chip{min-height:34px}.nsb .opt{margin-top:8px}.nvst{font-size:13px;margin-top:6px}.nvget{min-height:40px}}
+.nvget{margin-top:8px;min-height:44px;font-size:17px;width:100%}.lnk{background:none;border:0;padding:0 2px;min-height:0;color:var(--red);font:inherit;font-weight:600;text-decoration:underline}
 </style>
 </head>
 <body>
-<header><div class="brand"><svg width="28" height="28" viewBox="-200 -200 400 400" id="logo"></svg>Dartomat</div><button id="rulesBtn" type="button">Zasady</button></header>
+<header><button id="navBtn" class="hb" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false"><i></i><i></i><i></i></button><div class="brand"><svg width="28" height="28" viewBox="-200 -200 400 400" id="logo"></svg>Dartomat</div></header>
 <main>
 <section id="home">
   <div class="hero">
-    <div><h1>Rzucasz. Telefon liczy.</h1><p>Wybierz grę, dodaj graczy i ustaw telefon przy tarczy. Wynik czytany z kamery, a zawsze możesz go poprawić ręcznie.</p></div>
+    <div><h1>Rzucasz. Telefon liczy.</h1><p>Wybierz grę i graczy, postaw telefon przy tarczy – wynik czyta kamera, a poprawisz go jednym dotknięciem.</p></div>
     <svg viewBox="-200 -200 400 400" id="heroBoard" aria-hidden="true"></svg>
   </div>
-  <h2>Gra</h2>
+  <div class="hrow"><h2>Gra</h2><button type="button" class="chip sm" id="howBtn">▶ Jak grać?</button></div>
   <div class="games" id="games"></div>
   <div id="opts"></div>
   <h2>Gracze</h2>
   <form class="add" id="addForm"><input id="pname" maxlength="16" placeholder="Imię gracza" autocomplete="off" aria-label="Imię gracza"><button type="submit">Dodaj</button></form>
-  <ul class="pl" id="plist"></ul>
-  <details class="setbox" id="setBox"><summary><b>Ustawienia</b><small id="setSum"></small></summary><div id="sets"></div></details>
-  <button class="ghost" id="gamesBtn" type="button" hidden>Historia gier</button>
+  <div class="pch" id="plist"></div>
   <div class="gobar"><button class="ghost" id="resumeBtn" type="button" hidden>Wznów grę</button><button class="primary" id="startBtn" type="button">Start gry</button></div>
 </section>
 
@@ -202,16 +278,24 @@ canvas.rp{width:100%;height:auto;max-height:62vh;object-fit:contain;border-radiu
   </div>
   <div class="panel" id="cam" hidden>
     <div class="camwrap" id="camwrap"><div class="stage" id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas></div><div class="cammsg" id="camMsg">Kamera wyłączona</div>
+      <div class="status" id="camStatus" aria-live="polite"></div>
       <div class="pull" id="pull" hidden></div>
       <div class="calbox" id="calBox" hidden><p id="calTxt"></p><div class="row" id="calRow"></div></div></div>
-    <div class="status" id="camStatus" aria-live="polite"></div>
-    <div class="row"><button id="camBtn" type="button">Włącz kamerę</button><button id="recalBtn" type="button">Kalibruj</button><button id="viewBtn" type="button">Cały obraz</button><button id="bgBtn" type="button">Zeruj tło</button><button id="snapBtn" type="button">Zapisz klatkę</button><button id="repBtn" type="button" hidden>Błędy odczytu</button></div>
-    <label class="sens">Czułość <input type="range" id="sens" min="1" max="10" value="5"></label>
-    <p class="note">Zły odczyt? Dotknij tej lotki (w okienkach pod wynikiem albo w „Historii”) i wybierz, co powinno być. Aplikacja zapisze wtedy raport błędu – zdjęcie z danymi odczytu do wysłania.</p>
   </div>
 </section>
 </main>
-<div class="actions" id="actions" hidden><button id="undoBtn" type="button">Cofnij</button><button id="nextBtn" type="button">Zakończ turę</button><button id="histBtn" type="button">Historia</button><button id="menuBtn" type="button">Menu</button></div>
+<div class="actions" id="actions" hidden><button id="undoBtn" type="button">Cofnij</button><button id="fixBtn" type="button">✎ Popraw</button><button id="nextBtn" type="button">Koniec tury</button><button id="histBtn" type="button">Historia</button></div>
+<div class="nav" id="nav" hidden><div class="navp" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="navh"><div class="brand"><svg width="26" height="26" viewBox="-200 -200 400 400" id="logo2"></svg>Dartomat</div><button type="button" id="navX" aria-label="Zamknij menu">×</button></div>
+  <div class="navb">
+    <section class="ns" data-sec="game"><button type="button" class="nsh">Gra<small id="nsGame"></small></button><div class="nsb" id="navGame"></div></section>
+    <section class="ns" data-sec="voice"><button type="button" class="nsh">Lektor<small id="nsVoice"></small></button><div class="nsb" id="navVoice"></div></section>
+    <section class="ns" data-sec="cam"><button type="button" class="nsh">Odczyt i kamera<small id="nsCam"></small></button><div class="nsb"><div id="navRead"></div>
+      <div class="camtools" id="camTools"><div class="row"><button id="camBtn" type="button">Włącz kamerę</button><button id="recalBtn" type="button">Kalibruj</button><button id="viewBtn" type="button">Cały obraz</button><button id="bgBtn" type="button">Zeruj tło</button><button id="snapBtn" type="button">Zapisz klatkę</button><button id="repBtn" type="button" hidden>Błędy odczytu</button></div>
+      <label class="sens">Czułość <input type="range" id="sens" min="1" max="10" value="5"></label>
+      <p class="note">Zły odczyt? „✎ Popraw” albo dotknij lotki na obrazie.</p></div></div></section>
+    <section class="ns" data-sec="help"><button type="button" class="nsh">Pomoc</button><div class="nsb"><button type="button" class="ni" data-nav="how">▶ Jak grać? (głosowo)</button><button type="button" class="ni" id="rulesBtn">Zasady gier</button><button type="button" class="ni" data-nav="camhelp">Jak ustawić kamerę</button></div></section>
+  </div></div></div>
 <div class="banner" id="banner" hidden aria-live="assertive"></div>
 <div class="sheet" id="sheet" hidden><div class="card" role="dialog" aria-modal="true"><div id="sheetBody"></div></div></div>
 <div class="tut" id="tut" hidden role="dialog" aria-modal="true" aria-label="Jak grać"><div class="thead"><div class="chips" id="tutCh"></div><button type="button" id="tutX">Zamknij</button></div><svg viewBox="-200 -200 400 400" id="tutBoard" aria-hidden="true"></svg><h3 id="tutT"></h3><p id="tutP" aria-live="polite"></p><div class="dots" id="tutDots"></div><div class="tnav"><button type="button" id="tutPrev" aria-label="Wstecz">◀</button><button type="button" id="tutPlay" aria-label="Pauza">⏸</button><button type="button" class="go" id="tutNext">Dalej ▶</button></div></div>
@@ -235,7 +319,7 @@ function boardSVG(full){
   s+='<circle r="15.9" fill="#138a55"/><circle r="6.35" fill="#d7262e"/>';
   return s;
 }
-$('#heroBoard').innerHTML=boardSVG(true);$('#logo').innerHTML=boardSVG(false);
+$('#heroBoard').innerHTML=boardSVG(true);$('#logo').innerHTML=$('#logo2').innerHTML=boardSVG(false);
 
 /* ---------- scoring geometry (mm, y down) ---------- */
 function scoreAt(x,y){const r=Math.hypot(x,y);
@@ -247,7 +331,7 @@ const val=d=>d.s*d.m;
 
 /* ---------- settings / players ---------- */
 const GAMES={x01:{n:'X01',s:'301 · 501 · 701 · 901'},cricket:{n:'Cricket',s:'15–20 i bull'},atc:{n:'Dookoła tarczy',s:'Po kolei 1 → 20 → bull'},hs:{n:'Najwięcej punktów',s:'Suma w X rundach'}};
-let cfg=Object.assign({game:'x01',start:501,in:'s',out:'d',skip:false,rounds:7,input:'cam',voice:true,replay:true,rate:1,voiceName:'',talk:true},LS.get('cfg',{}));
+let cfg=Object.assign({game:'x01',start:501,in:'s',out:'d',skip:false,rounds:7,input:'cam',voice:true,replay:true,rate:1,voiceName:'',talk:true,engine:'phone',nvVoice:'mc_speech'},LS.get('cfg',{}));
 let players=LS.get('players',['Gracz 1','Gracz 2']);
 let G=LS.get('game',null);
 const saveG=()=>LS.set('game',G);
@@ -256,32 +340,63 @@ function chips(k,vals){return `<div class="chips">${vals.map(([v,l])=>`<button t
 function renderHome(){
   $('#games').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button type="button" class="game${cfg.game===k?' on':''}" data-g="${k}"><b>${g.n}</b><small>${g.s}</small></button>`).join('');
   let o='';
-  if(cfg.game==='x01')o=`<div class="opt"><span>Punkty startowe</span>${chips('start',[[301,'301'],[501,'501'],[701,'701'],[901,'901']])}</div><div class="opt"><span>Wejście</span>${chips('in',[['s','Dowolne'],['d','Podwójne']])}</div><div class="opt"><span>Wyjście</span>${chips('out',[['d','Podwójne'],['m','Master (D lub T)'],['s','Proste']])}</div>`;
-  if(cfg.game==='cricket')o='<p class="note">Klasyczny cricket: zamknij 15–20 i bull, punktuj na polach, których rywale jeszcze nie zamknęli.</p>';
-  if(cfg.game==='atc')o=`<div class="opt"><span>Podwójne i potrójne przeskakują cele</span>${chips('skip',[[false,'Nie'],[true,'Tak']])}</div>`;
-  if(cfg.game==='hs')o=`<div class="opt"><span>Liczba rund</span>${chips('rounds',[[5,'5'],[7,'7'],[10,'10'],[15,'15']])}</div>`;
-  $('#opts').innerHTML=o+`<div class="howrow"><button type="button" class="chip" id="howBtn">▶ Jak grać? (głosowo)</button><a href="#" id="rulesLink">Zasady do czytania</a></div>`;
-  // rarely changed settings stay folded under one line
-  $('#sets').innerHTML=`<div class="opt"><span>Odczyt wyników</span>${chips('input',[['cam','Kamera (automatycznie)'],['kb','Klawiatura']])}</div><div class="opt"><span>Komunikaty głosowe</span>${chips('voice',[[true,'Włączone'],[false,'Wyłączone']])}</div>${cfg.voice?voiceOpts():''}<div class="opt"><span>Powtórki rzutów (kamera)</span>${chips('replay',[[true,'Włączone'],[false,'Wyłączone']])}</div>`;
-  $('#setSum').textContent=[cfg.input==='cam'?'kamera':'klawiatura',cfg.voice?(cfg.talk!==false?'głos z komentarzami':'głos'):'bez głosu',cfg.replay?'powtórki':''].filter(Boolean).join(' · ');
-  $('#plist').innerHTML=players.length?players.map((p,i)=>`<li><i>${i+1}</i><span>${esc(p)}</span><button type="button" data-up="${i}" aria-label="Przesuń wyżej" ${i?'':'disabled'}>↑</button><button type="button" data-del="${i}" aria-label="Usuń gracza">×</button></li>`).join(''):'<li><span style="color:var(--mut);font-weight:400">Dodaj co najmniej jednego gracza</span></li>';
+  if(cfg.game==='x01')o=`<div class="opt"><span>Start</span>${chips('start',[[301,'301'],[501,'501'],[701,'701'],[901,'901']])}</div><div class="opt"><span>Wejście</span>${chips('in',[['s','Dowolne'],['d','Podwójne']])}</div><div class="opt"><span>Wyjście</span>${chips('out',[['d','Podwójne'],['m','Master'],['s','Proste']])}</div>`;
+  if(cfg.game==='cricket')o='<p class="note">Zamknij 15–20 i bull, punktuj na polach, których rywale jeszcze nie zamknęli.</p>';
+  if(cfg.game==='atc')o=`<div class="opt"><span>Przeskoki D i T</span>${chips('skip',[[false,'Nie'],[true,'Tak']])}</div>`;
+  if(cfg.game==='hs')o=`<div class="opt"><span>Rundy</span>${chips('rounds',[[5,'5'],[7,'7'],[10,'10'],[15,'15']])}</div>`;
+  $('#opts').innerHTML=o;
+  // players as chips: tap a name to move it one place earlier
+  $('#plist').innerHTML=players.length?players.map((p,i)=>`<span class="pp"><i>${i+1}</i><button type="button" data-up="${i}" aria-label="${esc(p)}${i?' – dotknij, żeby rzucał wcześniej':''}">${esc(p)}</button><button type="button" class="x" data-del="${i}" aria-label="Usuń gracza ${esc(p)}">×</button></span>`).join('')+(players.length>1?'<small>Dotknij imienia, żeby rzucał wcześniej.</small>':''):'<small>Dodaj co najmniej jednego gracza.</small>';
   $('#startBtn').disabled=!players.length;
-  $('#resumeBtn').hidden=!(G&&G.log&&!compute().over);$('#gamesBtn').hidden=!LS.get('history',[]).length;
+  $('#resumeBtn').hidden=!(G&&G.log&&!compute().over);
+  if(!$('#nav').hidden)renderNav();
   LS.set('cfg',cfg);LS.set('players',players);
 }
 $('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(b){cfg.game=b.dataset.g;renderHome()}};
-const optClick=e=>{const b=e.target.closest('[data-k]');if(b){cfg[b.dataset.k]=JSON.parse(b.dataset.v);renderHome();if(b.dataset.k==='rate')voiceTest()}
-  if(e.target.id==='voiceTest')voiceTest();if(e.target.id==='rulesLink'){e.preventDefault();showRules(cfg.game)}if(e.target.id==='howBtn')openTut(cfg.game)};
-$('#opts').onclick=optClick;$('#sets').onclick=optClick;
+$('#opts').onclick=e=>{const b=e.target.closest('[data-k]');if(b){cfg[b.dataset.k]=JSON.parse(b.dataset.v);renderHome()}};
+$('#howBtn').onclick=()=>openTut(cfg.game);
 $('#addForm').onsubmit=e=>{e.preventDefault();const n=$('#pname').value.trim();if(!n||players.length>=8)return;players.push(n);$('#pname').value='';renderHome()};
-$('#plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.del){players.splice(+b.dataset.del,1)}else if(b.dataset.up){const i=+b.dataset.up;[players[i-1],players[i]]=[players[i],players[i-1]]}renderHome()};
+$('#plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.del){players.splice(+b.dataset.del,1)}else if(b.dataset.up){const i=+b.dataset.up;if(!i)return;[players[i-1],players[i]]=[players[i],players[i-1]]}renderHome()};
 function startGame(){G={game:cfg.game,opts:{...cfg},players:[...players],log:[]};saveG();speak('');openPlay()}
 // the first game of a kind: offer the rules read aloud (once per game)
-$('#startBtn').onclick=()=>{const h=LS.get('heard',{});if(h[cfg.game]||!window.speechSynthesis){startGame();return}
+$('#startBtn').onclick=()=>{const h=LS.get('heard',{});if(h[cfg.game]||!canSpeak()){startGame();return}
   h[cfg.game]=1;LS.set('heard',h);const n=GAMES[cfg.game].n;
   openSheet(`<div class="shead"><h2>${n}</h2><button type="button" data-close>Zamknij</button></div><p>Pierwsza gra w ${n}? Mogę krótko objaśnić głosem, jak liczy się punkty, jak to się fachowo nazywa i jakie są zasady. Można przerwać w każdej chwili.</p><div class="row"><button type="button" data-tutgo>▶ Posłuchaj</button><button type="button" data-playnow>Graj od razu</button></div>`)};
 $('#sheet').addEventListener('click',e=>{if(e.target.closest('[data-tutgo]')){closeSheet();openTut(cfg.game,startGame)}if(e.target.closest('[data-playnow]')){closeSheet();startGame()}});
 $('#resumeBtn').onclick=openPlay;
+
+/* ---------- side menu ---------- */
+let navSec=null;
+function navOpen(sec){navSec=sec||(!$('#play').hidden?'cam':'game');renderNav();const n=$('#nav');n.hidden=false;void n.offsetWidth;n.classList.add('open');$('#navBtn').setAttribute('aria-expanded','true');nvHave()}
+function navClose(){const n=$('#nav');n.classList.remove('open');$('#navBtn').setAttribute('aria-expanded','false');setTimeout(()=>{if(!n.classList.contains('open'))n.hidden=true},230)}
+function renderNav(){const play=!$('#play').hidden,res=G&&G.log&&!compute().over,hist=LS.get('history',[]).length;
+  document.querySelectorAll('.ns').forEach(x=>x.classList.toggle('open',x.dataset.sec===navSec));
+  $('#navGame').innerHTML=(play?'<button type="button" class="ni" data-nav="hist">Historia rund</button><button type="button" class="ni" data-nav="home">Ekran startowy <small>(gra zostaje zapisana)</small></button>'
+      :(res?'<button type="button" class="ni" data-nav="resume">Wznów grę</button>':'')+'<button type="button" class="ni" data-nav="start">Start gry</button>')+
+    `<button type="button" class="ni" id="gamesBtn" data-nav="games"${hist?'':' disabled'}>Historia gier${hist?' ('+hist+')':''}</button>`;
+  $('#nsGame').textContent=play&&G?GAMES[G.game].n:GAMES[cfg.game].n;
+  $('#navVoice').innerHTML=voiceHTML();nvBar();
+  $('#nsVoice').textContent=!cfg.voice?'wyłączony':cfg.engine==='nv'?(NV.st==='ready'?'neuronowy':NV.st==='load'?'pobieranie…':'neuronowy – do pobrania'):'z telefonu';
+  $('#navRead').innerHTML=(play?'':`<div class="opt"><span>Odczyt w nowej grze</span>${chips('input',[['cam','Kamera (automatycznie)'],['kb','Klawiatura']])}</div>`)+`<div class="opt inl"><span>Powtórki rzutów</span>${chips('replay',[[true,'Tak'],[false,'Nie']])}</div>`;
+  $('#camTools').hidden=!play;
+  $('#nsCam').textContent=play?(camOn?(calibrated?'kamera działa':'kalibracja'):(tab==='kb'?'klawiatura':'kamera wyłączona')):(cfg.input==='cam'?'kamera':'klawiatura')}
+$('#navBtn').onclick=()=>navOpen();
+$('#nav').addEventListener('click',e=>{const t=e.target;if(t.id==='nav'||t.closest('#navX')){navClose();return}
+  const h=t.closest('.nsh');if(h){const x=h.parentElement.dataset.sec;navSec=navSec===x?null:x;renderNav();return}
+  const vb=t.closest('[data-vm]');if(vb){const v=vb.dataset.vm;cfg.voice=v!=='off';if(cfg.voice)cfg.engine=v;LS.set('cfg',cfg);nvSync();if(!cfg.voice)vCancel();renderNav();
+    if(v==='nv')NV.demo=1;if(v==='phone'||v==='nv'&&NV.st==='ready')voiceTest();return}
+  const k=t.closest('[data-k]');if(k){const key=k.dataset.k;cfg[key]=JSON.parse(k.dataset.v);LS.set('cfg',cfg);if(key==='engine'||key==='nvVoice'||key==='voice')nvSync();
+    renderNav();if(!$('#home').hidden)renderHome();if(key==='engine'||key==='nvVoice')NV.demo=1;if(key==='rate'||(key==='engine'||key==='nvVoice')&&(cfg.engine!=='nv'||NV.st==='ready'))voiceTest();return}
+  if(t.closest('#voiceTest')){voiceTest();return}
+  if(t.closest('[data-nvget]')){NV.demo=1;nvSync(true);renderNav();return}
+  if(t.closest('[data-nvdel]')){nvDrop();return}
+  const n=t.closest('[data-nav]');if(n){const a=n.dataset.nav,play=!$('#play').hidden;navClose();
+    if(a==='hist')historySheet();else if(a==='home')goHome();else if(a==='resume')openPlay();else if(a==='games')gamesSheet();else if(a==='start')$('#startBtn').click();
+    else if(a==='how')openTut(play&&G?G.game:cfg.game);else if(a==='camhelp')showRules('cam');return}
+  if(t.closest('#rulesBtn,#repBtn,#recalBtn,#viewBtn,#bgBtn,#snapBtn,#camBtn'))navClose()});
+$('#nav').addEventListener('change',e=>{if(e.target.id==='voiceSel'){cfg.voiceName=e.target.value;LS.set('cfg',cfg);voiceTest()}});
+$('#nav').addEventListener('focusout',e=>{if(vPend&&e.target.id==='voiceSel'){vPend=false;setTimeout(()=>{if(!$('#nav').hidden)renderNav()},0)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#nav').hidden)navClose()});
 
 /* ---------- game engine: replay the dart log ---------- */
 const CR=[20,19,18,17,16,15,25];
@@ -355,13 +470,17 @@ function renderPlay(S){S=S||compute();const p=S.P[S.cur];
   if(G.game==='cricket'){const P=S.P;
     $('#ctWrap').innerHTML=`<table class="ct"><tr><th></th>${P.map((q,i)=>`<th${i===S.cur?' style="color:var(--red)"':''}>${esc(q.name)}</th>`).join('')}</tr>${CR.map(n=>`<tr class="${P.every(q=>q.marks[n]>=3)?'dead':''}"><td class="n">${n===25?'B':n}</td>${P.map(q=>`<td>${markSVG(q.marks[n])}</td>`).join('')}</tr>`).join('')}</table>`;
   }else $('#ctWrap').innerHTML='';
-  $('#nextBtn').textContent=waitPull?'Lotki wyjęte':S.turn.length?'Pudło do końca tury':'Pomiń turę';
-  $('#undoBtn').disabled=!G.log.length;
+  $('#nextBtn').textContent=waitPull?'Lotki wyjęte':S.turn.length?'Koniec tury':'Pomiń turę';
+  $('#undoBtn').disabled=$('#fixBtn').disabled=!G.log.length;
   if(S.over)showWin(S);
 }
 $('#slots').onclick=e=>{const b=e.target.closest('[data-dart]');if(b)dartSheet(+b.dataset.dart)};
-function openPlay(){$('#home').hidden=true;$('#play').hidden=false;$('#actions').hidden=false;mult=1;setMult();renderPlay();window.scrollTo(0,0);
-  selectTab((G.opts.input||cfg.input)==='kb'?'kb':'cam')}
+function openPlay(){$('#home').hidden=true;$('#play').hidden=false;$('#actions').hidden=false;document.body.classList.add('playing');mult=1;setMult();renderPlay();window.scrollTo(0,0);
+  selectTab((G.opts.input||cfg.input)==='kb'?'kb':'cam');playLayout()}
+// the play screen is exactly one screen high: the camera view (or the keypad) gets what is left between the score and the buttons
+function playLayout(){const p=$('#play');if(p.hidden)return;p.style.setProperty('--ph','0px');const top=p.getBoundingClientRect().top+window.scrollY,ah=$('#actions').offsetHeight,vh=window.visualViewport?visualViewport.height:innerHeight;
+  p.style.setProperty('--ph',Math.max(320,Math.floor(vh-top-ah-8))+'px');if(camOn)setTimeout(layoutCam,0)}
+window.addEventListener('resize',()=>playLayout());if(window.visualViewport)visualViewport.addEventListener('resize',()=>playLayout());
 let bTimer=null;
 function banner(t,sub,ms){clearTimeout(bTimer);const b=$('#banner');b.innerHTML=`<b>${t}</b>${sub?`<span>${sub}</span>`:''}`;b.hidden=false;if(ms)bTimer=setTimeout(()=>{b.hidden=true},ms)}
 function hideBanner(){clearTimeout(bTimer);$('#banner').hidden=true}
@@ -372,25 +491,99 @@ function plVoices(){try{return speechSynthesis.getVoices().filter(v=>/^pl([-_]|$
 const vScore=v=>{const s=v.name+' '+v.voiceURI;return(/natural|neural|premium|enhanced|wavenet|studio|siri/i.test(s)?4:0)+(/network|online/i.test(s)?2:0)+(/google/i.test(v.name)?2:0)+(v.localService===false?1:0)+(v.default?.5:0)-(/compact|eloquence/i.test(s)?1:0)};
 function pickVoice(){const vs=plVoices().filter(v=>!vBad.has(v.name));if(!vs.length)return null;return(cfg.voiceName&&vs.find(v=>v.name===cfg.voiceName))||vs.sort((a,b)=>vScore(b)-vScore(a))[0]}
 // o: force (speak even with announcements off), onend, pitch and rate (relative) for this phrase
-function speak(t,o){o=o||{};if((!cfg.voice&&!o.force)||!window.speechSynthesis)return false;try{const u=new SpeechSynthesisUtterance(t),v=pickVoice();u.lang=v?v.lang:'pl-PL';if(v)u.voice=v;u.rate=(cfg.rate||1)*(o.rate||1);if(o.pitch)u.pitch=o.pitch;if(!t)u.volume=0;
+function speak(t,o){o=o||{};if(!cfg.voice&&!o.force)return false;if(t&&cfg.engine==='nv'&&NV.st==='ready')return nvSay(t,o);return speakPhone(t,o)}
+function speakPhone(t,o){o=o||{};if(!window.speechSynthesis)return false;try{const u=new SpeechSynthesisUtterance(t),v=pickVoice();u.lang=v?v.lang:'pl-PL';if(v)u.voice=v;u.rate=(cfg.rate||1)*(o.rate||1);if(o.pitch)u.pitch=o.pitch;if(!t)u.volume=0;
   if(o.onend)u.onend=()=>o.onend();
   // a network voice cannot speak without internet: use one of the phone's own voices then
-  u.onerror=e=>{const er=e&&e.error||'';if(/interrupted|canceled/.test(er))return;if(t&&v&&!v.localService){vBad.add(v.name);speak(t,o)}else if(o.onend)o.onend()};speechSynthesis.speak(u);return true}catch(e){return false}}
+  u.onerror=e=>{const er=e&&e.error||'';if(/interrupted|canceled/.test(er))return;if(t&&v&&!v.localService){vBad.add(v.name);speakPhone(t,o)}else if(o.onend)o.onend()};speechSynthesis.speak(u);return true}catch(e){return false}}
 // a few phrases in a row, each its own utterance (natural pauses); exclamations a little higher and slower
 const HYPE={pitch:1.15,rate:.93};
 function sayAll(parts){for(const x of parts)if(x){if(typeof x==='string')speak(x);else speak(x[0],x[1])}}
+/* ---------- free neural voice: a Polish Piper voice running on the phone (in a worker), downloaded once ----------
+   The phone's own voices stay as the fallback (not downloaded yet, no Web Audio, a phrase that failed). */
+const NVV={mc_speech:'MC (kobiecy)',gosia:'Gosia (kobiecy)',darkman:'Darkman (męski)'},NVS={mc_speech:'MC ♀',gosia:'Gosia ♀',darkman:'Darkman ♂'},NVMB=32,NVFIRST=44;
+const NV={st:'off',v:'',w:null,q:[],cur:null,gen:0,ac:null,mem:new Map(),got:0,total:0,stage:'',err:'',ids:0,cb:new Map(),live:0,preOn:false,preN:0,preT:0,have:{}};
+const nvURL=v=>new URL('tts/pl_PL-'+v+'-medium.onnx',location.href).href;
+const canSpeak=()=>!!window.speechSynthesis||cfg.engine==='nv'&&NV.st==='ready';
+function nvCancel(){NV.gen++;NV.q=[];const c=NV.cur;NV.cur=null;if(c)try{c.stop()}catch(e){}}
+function vCancel(){nvCancel();if(window.speechSynthesis)speechSynthesis.cancel()}
+const vSpeaking=()=>!!(NV.cur||NV.q.length||window.speechSynthesis&&speechSynthesis.speaking);
+function nvAC(){if(!NV.ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{NV.ac=new C()}catch(e){return null}}
+  if(NV.ac.state!=='running')NV.ac.resume().catch(()=>{});return NV.ac}
+// sound may start only after a tap: wake the audio on the first touch (and play a silent sample, which unlocks iPhones)
+document.addEventListener('pointerdown',()=>{if(!cfg.voice||cfg.engine!=='nv')return;const ac=nvAC();if(ac&&!NV.unl){NV.unl=1;try{const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,22050);s.connect(ac.destination);s.start()}catch(e){}}},true);
+function nvStop(){if(NV.w){NV.w.terminate();NV.w=null}NV.st='off';NV.stage='';nvCancel();const f=[...NV.cb.values()];NV.cb.clear();NV.live=0;f.forEach(x=>x(null))}
+function nvStart(v,dl){nvStop();NV.v=v;NV.st='load';NV.got=NV.total=0;NV.err='';NV.stage=dl?'dl':'';
+  if(dl&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  let w;try{w=new Worker('tts/worker.js')}catch(e){NV.st='err';NV.err='ta przeglądarka nie uruchomi głosu';nvUI();return}
+  NV.w=w;w.onmessage=nvMsg;w.onerror=()=>{if(NV.w!==w)return;NV.st='err';NV.err='nie udało się uruchomić głosu';nvUI()};
+  w.postMessage({type:'load',key:nvURL(v),url:nvURL(v),dl:!!dl});nvUI()}
+function nvMsg(e){const m=e.data;
+  if(m.type==='progress'){NV.got=m.got;NV.total=m.total;NV.stage='dl';nvBar()}
+  else if(m.type==='init'){NV.stage='init';nvBar()}
+  else if(m.type==='missing'){NV.st='off';NV.have[NV.v]=false;nvUI()}
+  else if(m.type==='ready'){NV.st='ready';NV.stage='';NV.have[NV.v]=true;nvUI();if(NV.demo){NV.demo=0;voiceTest()}nvPre()}
+  else if(m.type==='audio'){const f=NV.cb.get(m.id);if(f)f(m.pcm)}
+  else if(m.type==='error'){if(m.id!=null){const f=NV.cb.get(m.id);if(f)f(null)}else{NV.st='err';NV.err=m.msg||'błąd';nvUI()}}}
+// settings changed: run the chosen voice if it is on the phone already, otherwise wait for "download"
+function nvSync(dl){if(!cfg.voice||cfg.engine!=='nv'){if(NV.w)nvStop();return}const v=cfg.nvVoice||'mc_speech';
+  if(NV.w&&NV.v===v&&(NV.st==='ready'||NV.st==='load'))return;if(dl||NV.have[v]!==false)nvStart(v,dl);else{nvStop();NV.v=v}}
+function nvDrop(){const v=cfg.nvVoice||'mc_speech';nvStop();NV.have[v]=false;NV.mem.clear();
+  (window.caches?caches.open('dartomat-voice').then(c=>c.delete(nvURL(v))).then(()=>caches.delete('dartomat-clips')):Promise.resolve()).catch(()=>{}).then(nvUI)}
+function nvHave(){if(!window.caches)return;caches.open('dartomat-voice').then(c=>Promise.all(Object.keys(NVV).map(v=>c.match(nvURL(v)).then(r=>{NV.have[v]=!!r})))).then(()=>{if(!$('#nav').hidden)renderNav()}).catch(()=>{})}
+function nvUI(){if(!$('#nav').hidden)renderNav()}
+function nvBar(){const b=$('#nvBar'),x=$('#nvTxt');if(!b||!x)return;const mb=v=>(v/1e6).toFixed(0);
+  if(NV.stage==='init'){b.style.width='100%';x.textContent='Uruchamiam głos (pierwszy raz pobiera się też silnik mowy, ok. 12 MB)…'}
+  else if(NV.total){b.style.width=Math.min(99,NV.got/NV.total*100).toFixed(1)+'%';x.textContent=`Pobieranie głosu: ${mb(NV.got)} z ${mb(NV.total)} MB`}
+  else x.textContent=NV.got?`Pobieranie głosu: ${mb(NV.got)} MB`:'Sprawdzam, czy głos jest już w telefonie…'}
+function nvSynth(t,ls,live){return new Promise(res=>{if(!NV.w||NV.st!=='ready')return res(null);const id=++NV.ids;if(live)NV.live++;
+  const done=f=>{if(!NV.cb.has(id))return;NV.cb.delete(id);if(live)NV.live--;res(f)};NV.cb.set(id,done);NV.w.postMessage({type:'say',id,text:t,ls});setTimeout(()=>done(null),15000)})}
+// short calls (every field of the board) are made once and kept on the phone, so a dart is called at once
+const CLIPS='dartomat-clips',clipURL=k=>new URL('tts/clip/'+encodeURIComponent(k),location.href).href;
+async function clipLoad(k){try{const c=await caches.open(CLIPS),r=await c.match(clipURL(k));if(!r)return null;const a=new Int16Array(await r.arrayBuffer()),f=new Float32Array(a.length);for(let i=0;i<a.length;i++)f[i]=a[i]/32767;return f}catch(e){return null}}
+async function clipSave(k,f){try{const a=new Int16Array(f.length);for(let i=0;i<f.length;i++)a[i]=Math.max(-1,Math.min(1,f[i]))*32767;await (await caches.open(CLIPS)).put(clipURL(k),new Response(a.buffer))}catch(e){}}
+let PRE=null;
+function nvPreList(){const a=[];for(const s of[20,1,5,19,3,17,18,4,13,6,10,15,2,7,16,8,11,14,9,12])for(const m of[1,3,2])a.push(m===3&&s===20?[sayDart({s,m})+'!',HYPE]:[sayDart({s,m}),null]);
+  a.push([sayDart({s:25,m:1}),null],[sayDart({s:25,m:2})+'!',HYPE],[sayDart({s:0,m:0}),null],['Maksimum!',null]);return a}
+function nvLS(o){const rate=(cfg.rate||1)*(o&&o.rate||1),p=o&&o.pitch?1+(o.pitch-1)*.5:1;return[+(p/rate).toFixed(3),p]}
+async function nvGet(t,ls,live){if(!PRE)PRE=new Set(nvPreList().map(x=>x[0]));const k=NV.v+'|'+ls+'|'+t;let f=NV.mem.get(k);
+  if(f){NV.mem.delete(k);NV.mem.set(k,f);return f}
+  if(PRE.has(t))f=await clipLoad(k);
+  if(!f){f=await nvSynth(t,ls,live);if(f&&f.length&&PRE.has(t))clipSave(k,f)}
+  if(f&&f.length){NV.mem.set(k,f);if(NV.mem.size>160)NV.mem.delete(NV.mem.keys().next().value);return f}return null}
+async function nvPre(){if(NV.preOn)return;NV.preOn=true;const L=nvPreList(),v=NV.v;NV.preT=L.length;NV.preN=0;
+  for(const[t,o]of L){if(NV.st!=='ready'||NV.v!==v||cfg.engine!=='nv')break;
+    while(NV.live>0||NV.q.length||NV.cur)await new Promise(r=>setTimeout(r,500));
+    await nvGet(t,nvLS(o)[0],false);NV.preN++;const x=$('#nvPre');if(x)x.textContent=NV.preN<NV.preT?`Przygotowuję zapowiedzi: ${NV.preN} z ${NV.preT}`:''}
+  NV.preOn=false;if(NV.st==='ready'&&NV.v!==v&&cfg.engine==='nv')nvPre()}
+function nvSay(t,o){const[ls,p]=nvLS(o),it={t,o,p,gen:NV.gen,f:undefined};NV.q.push(it);nvGet(t,ls,true).then(f=>{it.f=f;nvPump()});return true}
+function nvPump(){if(NV.cur)return;const it=NV.q[0];if(!it||it.f===undefined)return;NV.q.shift();if(it.gen!==NV.gen)return nvPump();
+  const ac=nvAC();if(!it.f||!ac){speakPhone(it.t,it.o);return nvPump()}
+  try{const b=ac.createBuffer(1,it.f.length,22050);b.getChannelData(0).set(it.f);const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=it.p;s.connect(ac.destination);NV.cur=s;
+    s.onended=()=>{if(NV.cur!==s)return;NV.cur=null;setTimeout(()=>{if(it.gen!==NV.gen)return;if(it.o&&it.o.onend)it.o.onend();nvPump()},110)};s.start()}
+  catch(e){NV.cur=null;speakPhone(it.t,it.o);nvPump()}}
+if(cfg.voice&&cfg.engine==='nv')nvStart(cfg.nvVoice||'mc_speech',false);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-// the list of voices often arrives a moment after the page loads: refresh the start screen then (not while the list is open)
+// the list of voices often arrives a moment after the page loads: refresh the menu then (not while the list is open)
 let vPend=false;
-if(window.speechSynthesis&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',()=>{if($('#home').hidden)return;if(document.activeElement?.id==='voiceSel')vPend=true;else renderHome()});
-function voiceOpts(){const vs=plVoices();
-  return`<div class="opt"><span>Głos lektora</span><div class="vrow"><select id="voiceSel" aria-label="Głos lektora"><option value="">Automatycznie (najlepszy)</option>${vs.map(v=>`<option value="${esc(v.name)}"${cfg.voiceName===v.name?' selected':''}>${esc(v.name)}${v.localService===false?' (online)':''}</option>`).join('')}</select><button type="button" class="chip" id="voiceTest">▶ Posłuchaj</button></div>`+
-    `${vs.length>1?'':'<small class="note">Więcej głosów (także naturalniejszych) można doinstalować w ustawieniach telefonu – patrz Zasady → Jak ustawić kamerę.</small>'}</div><div class="opt"><span>Tempo mowy</span>${chips('rate',[[.9,'Wolniej'],[1,'Normalnie'],[1.15,'Szybciej']])}</div>`+
-    `<div class="opt"><span>Komentarze do trafień (180, bull, zakończenia…)</span>${chips('talk',[[true,'Włączone'],[false,'Wyłączone']])}</div>`}
-function voiceTest(){if(!window.speechSynthesis)return;speechSynthesis.cancel();const a=players[0]||'Ania',b=players[1]||players[0]||'Tomek';
+if(window.speechSynthesis&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',()=>{if($('#nav').hidden)return;if(document.activeElement?.id==='voiceSel')vPend=true;else renderNav()});
+function voiceHTML(){const vm=!cfg.voice?'off':cfg.engine==='nv'?'nv':'phone';
+  const h=`<div class="opt"><span class="oh">Głos lektora${cfg.voice?'<button type="button" class="chip sm" id="voiceTest">▶ Posłuchaj</button>':''}</span><div class="chips">${[['nv','Neuronowy'],['phone','Z telefonu'],['off','Wył.','Wyłączony']].map(([v,l,al])=>`<button type="button" class="chip${vm===v?' on':''}" data-vm="${v}"${al?` aria-label="${al}"`:''}>${l}</button>`).join('')}</div></div>`;
+  if(!cfg.voice)return h;
+  return h+(cfg.engine==='nv'?nvHTML():phoneHTML())+
+    `<div class="opt"><span>Tempo mowy</span>${chips('rate',[[.9,'Wolniej'],[1,'Normalnie'],[1.15,'Szybciej']])}</div>`+
+    `<div class="opt inl"><span>Komentarze do trafień</span>${chips('talk',[[true,'Tak'],[false,'Nie']])}</div>`}
+function phoneHTML(){const vs=plVoices();
+  return`<div class="opt"><span>Głos z telefonu</span><div class="vrow"><select id="voiceSel" aria-label="Głos lektora"><option value="">Automatycznie (najlepszy)</option>${vs.map(v=>`<option value="${esc(v.name)}"${cfg.voiceName===v.name?' selected':''}>${esc(v.name)}${v.localService===false?' (online)':''}</option>`).join('')}</select></div>`+
+    `${vs.length>1?'':'<small class="note">Inne głosy można doinstalować w ustawieniach telefonu (Pomoc → Jak ustawić kamerę).</small>'}</div>`}
+function nvHTML(){const v=cfg.nvVoice||'mc_speech',st=NV.v===v?NV.st:'off',any=Object.values(NV.have).some(Boolean);
+  let h=`<div class="opt"><span>Lektor</span>${chips('nvVoice',Object.entries(NVS))}</div>`;
+  if(st==='ready')h+=`<p class="nvst">✓ Gotowy – działa w telefonie, bez internetu. <button type="button" class="lnk" data-nvdel>Usuń (${NVMB} MB)</button></p><p class="nvst" id="nvPre">${NV.preOn&&NV.preN<NV.preT?`Przygotowuję zapowiedzi: ${NV.preN} z ${NV.preT}`:''}</p>`;
+  else if(st==='load')h+=`<div class="vprog"><i id="nvBar"></i></div><p class="nvst" id="nvTxt"></p>`;
+  else h+=`<p class="nvst">${st==='err'?'Nie udało się: '+esc(NV.err)+'. ':''}Naturalny głos działający w telefonie, bez internetu i opłat. Pobiera się raz – ok. ${any?NVMB:NVFIRST} MB (najlepiej przez Wi-Fi).</p><button type="button" class="primary nvget" data-nvget>Pobierz głos</button>`;
+  return h}
+function voiceTest(){if(!canSpeak())return;vCancel();const a=players[0]||'Ania',b=players[1]||players[0]||'Tomek';
   sayAll([[`${a}, sto osiemdziesiąt!`,HYPE],'Maksimum!',`Rzuca ${b}. Zostało czterdzieści.`])}
-$('#sets').addEventListener('change',e=>{if(e.target.id==='voiceSel'){cfg.voiceName=e.target.value;LS.set('cfg',cfg);voiceTest()}});
-$('#sets').addEventListener('focusout',e=>{if(vPend&&e.target.id==='voiceSel'){vPend=false;setTimeout(()=>{if(!$('#home').hidden)renderHome()},0)}});
 const NOUN=['','jedynka','dwójka','trójka','czwórka','piątka','szóstka','siódemka','ósemka','dziewiątka','dziesiątka','jedenastka','dwunastka','trzynastka','czternastka','piętnastka','szesnastka','siedemnastka','osiemnastka','dziewiętnastka','dwudziestka'];
 const sayDart=d=>!d.m?'pudło':d.s===25?(d.m===2?'bull':'dwadzieścia pięć'):d.m===1?String(d.s):(d.m===2?'podwójna ':'potrójna ')+NOUN[d.s];
 // "po ósmej rundzie"
@@ -450,8 +643,10 @@ function camMode(){const w=$('#camwrap'),th=camOn&&calibrated&&!calState;w.class
   $('#pull').hidden=!(th&&waitPull&&!compute().over);document.body.classList.toggle('cam',tab==='cam'&&!$('#play').hidden);setTimeout(layoutCam,300)}
 $('#pull').onclick=e=>{if(e.target.closest('#pulledBtn'))piecesOut();const d=e.target.closest('[data-dart]');if(d)dartSheet(+d.dataset.dart);
   const r=e.target.closest('[data-rpt]');if(r){const S=compute(),t=S.T.find(x=>x.a===+r.dataset.rpt);if(t)playClips(G.log.slice(t.a,t.b+1).map(d=>d.id).filter(Boolean))}};
-function goHome(){stopCam();hideBanner();document.body.classList.remove('cam');$('#play').hidden=true;$('#actions').hidden=true;$('#home').hidden=false;closeSheet();renderHome()}
-$('#menuBtn').onclick=goHome;
+function goHome(){stopCam();hideBanner();document.body.classList.remove('cam','playing');$('#play').hidden=true;$('#actions').hidden=true;$('#home').hidden=false;closeSheet();renderHome()}
+// the last dart actually thrown (not the misses added by "end of turn")
+function lastThrown(){for(let i=G.log.length-1;i>=0;i--){const s=G.log[i].src;if(s!=='skip'&&s!=='gap')return i}return G.log.length-1}
+$('#fixBtn').onclick=()=>{if(G&&G.log.length)dartSheet(lastThrown())};
 
 function addDart(d,pt,src){const S0=compute();if(S0.over)return;
   const e={s:d.s,m:d.m,src:src||'kb'};if(pt&&pt.id)e.id=pt.id;G.log.push(e);saveG();if(pt)marks.push({x:pt.x,y:pt.y,l:lab(d),pix:pt.pix,rgb:pt.rgb,li:G.log.length-1});
@@ -486,7 +681,7 @@ const RULES={
  atc:['Dookoła tarczy',['Trafiaj kolejno 1, 2, 3 … 20, a na koniec bull (zielony lub środek).','Liczy się tylko trafienie w bieżący cel, w dowolny pierścień.','Z opcją „przeskakują” podwójne przesuwa o 2 cele, potrójne o 3.','Wygrywa pierwszy, kto trafi bull. Licznik pokazuje, ile lotek zużyto.']],
  hs:['Najwięcej punktów',['Gra trwa ustaloną liczbę rund po 3 lotki.','Każda lotka dodaje swoją wartość, bez fur i bez wymogów wejścia czy wyjścia.','Po ostatniej rundzie wygrywa najwyższa suma. Przy remisie – dogrywka po jednej lotce.']],
  board:['Punktacja tarczy',['Wąski zewnętrzny pierścień = podwójne (×2), wąski wewnętrzny = potrójne (×3), szerokie pola = wartość pola.','Zielony pierścień wokół środka = 25, czerwony środek (bull) = 50 i liczy się jako podwójne.','Lotka, która odpadła lub wbiła się poza pierścień podwójnych, to pudło (0).']],
- cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,7–1 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Z daleka i na wprost lotki widać od tyłu: piórko zasłania baryłkę, a lotki blisko siebie zlewają się w jedną. Lotki mają być widoczne z profilu, a cała tarcza w kadrze – im większa tarcza na obrazie, tym dokładniejszy odczyt (zbliż telefon, zostaw tylko mały margines). Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza, a po każdej rundzie także kto prowadzi i ile brakuje mu do wygranej. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Aplikacja szuka całej linii lotki (piórko → trzon → baryłka) i bierze jej koniec przy tarczy jako punkt wbicia, więc kąt ustawienia telefonu i pochylenie lotki nie przeszkadzają. Na samej granicy pól możliwa jest pomyłka.','<b>Zły odczyt:</b> dotknij tej lotki – w okienkach pod wynikiem, na planszy „Wyjmij lotki” albo w „Historii” – i wybierz właściwe pole albo „Wskaż miejsce wbicia na obrazie”. Wynik i tury przeliczą się same.','Każda poprawka odczytu z kamery zapisuje <b>raport błędu</b>: jedno zdjęcie JPG z obrazem lotki przed i po rzucie, wykrytymi zmianami i danymi odczytu. Przycisk „Błędy odczytu” → „Udostępnij wszystkie” wysyła raporty – najlepiej do rozmowy z Claude albo mailem (komunikatory zmniejszają zdjęcia i gubią zapisane w nich dane). Dzięki nim można poprawić detekcję.','<b>▶ Powtórka</b> na planszy „Wyjmij lotki” (i po dotknięciu lotki) pokazuje rzut w zwolnionym tempie z przybliżeniem na punkt wbicia. Powtórki można wyłączyć na ekranie startowym w „Ustawieniach”.','<b>Historia</b> w trakcie gry pokazuje wszystkie rundy i lotki graczy (tu też można poprawić odczyt). Skończone gry trafiają do „Historii gier” na ekranie startowym.','„Zapisz klatkę” zapisuje obrazy ostatnich 3 rzutów (przed/po i znaleziony grot).','Czułość: wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.','<b>Głos lektora:</b> na ekranie startowym rozwiń „Ustawienia” i wybierz głos i tempo mowy (▶ Posłuchaj). Najnaturalniej brzmią głosy „online” oraz „rozszerzone/premium”. <b>Android:</b> w Ustawieniach wyszukaj „Zamiana tekstu na mowę” (zwykle w Ułatwieniach dostępu), wybierz silnik Google → ⚙ → Zainstaluj dane głosowe → polski i wybierz głos – przeglądarka używa głosu ustawionego w telefonie. <b>iPhone:</b> Ustawienia → Dostępność → Zawartość mówiona → Głosy → Polski – pobierz głos w wersji rozszerzonej (nie każdy głos jest dostępny dla przeglądarki).']]};
+ cam:['Jak ustawić kamerę',['Otwórz aplikację w przeglądarce telefonu przez <b>https</b> (np. GitHub Pages lub Netlify). W podglądzie wewnątrz Claude kamera jest zablokowana – tam działa tylko klawiatura.','Postaw telefon na statywie lub uchwycie 0,7–1 m od tarczy, z boku albo poniżej, pod kątem 30–60°. Z daleka i na wprost lotki widać od tyłu: piórko zasłania baryłkę, a lotki blisko siebie zlewają się w jedną. Lotki mają być widoczne z profilu, a cała tarcza w kadrze – im większa tarcza na obrazie, tym dokładniejszy odczyt (zbliż telefon, zostaw tylko mały margines). Telefon nie może się ruszać.','Zadbaj o równe, stałe światło; cienie graczy na tarczy mylą detekcję.','<b>Kalibracja:</b> przy pustej tarczy naciśnij „Kalibruj” – aplikacja sama zeskanuje tarczę (po czerwonych i zielonych pierścieniach, pod dowolnym kątem) i narysuje siatkę z numerami. Jeśli pasuje – „Pasuje”; jeśli 20 jest w złym miejscu – „Obróć numery”.','Kalibracja jest zapamiętywana. Gdy telefon się przesunie, aplikacja to zauważy i poprosi o ponowną kalibrację.','Zaczynaj z pustą tarczą. Rzucaj normalnie: gdy lotka się zatrzyma, aplikacja liczy trafienie i odczytuje je głosem.','Po 3 lotkach pojawia się komunikat z wynikiem tury i imieniem następnego gracza, a po każdej rundzie także kto prowadzi i ile brakuje mu do wygranej. Wyjmij lotki – aplikacja zauważy pustą tarczę i sama przełączy gracza.','Aplikacja szuka całej linii lotki (piórko → trzon → baryłka) i bierze jej koniec przy tarczy jako punkt wbicia, więc kąt ustawienia telefonu i pochylenie lotki nie przeszkadzają. Na samej granicy pól możliwa jest pomyłka.','<b>Zły odczyt:</b> naciśnij „✎ Popraw” (ostatnia lotka) albo dotknij lotki – na obrazie kamery, w okienkach pod wynikiem, na planszy „Wyjmij lotki” albo w „Historii”. Podpowiedzi „Obok:” to najbliższe pola wokół miejsca wbicia – jedno dotknięcie poprawia lotkę. Można też wybrać pole ręcznie albo „Wskaż miejsce wbicia na obrazie”. Wynik i tury przeliczą się same.','Każda poprawka odczytu z kamery zapisuje <b>raport błędu</b>: jedno zdjęcie JPG z obrazem lotki przed i po rzucie, wykrytymi zmianami i danymi odczytu. Menu ☰ → Odczyt i kamera → „Błędy odczytu” → „Udostępnij wszystkie” wysyła raporty – najlepiej do rozmowy z Claude albo mailem (komunikatory zmniejszają zdjęcia i gubią zapisane w nich dane). Dzięki nim można poprawić detekcję.','<b>▶ Powtórka</b> na planszy „Wyjmij lotki” (i po dotknięciu lotki) pokazuje rzut w zwolnionym tempie z przybliżeniem na punkt wbicia. Powtórki można wyłączyć w menu ☰ → Odczyt i kamera.','<b>Historia</b> w trakcie gry pokazuje wszystkie rundy i lotki graczy (tu też można poprawić odczyt). Skończone gry trafiają do „Historii gier” (menu ☰ → Gra).','„Zapisz klatkę” (menu ☰ → Odczyt i kamera) zapisuje obrazy ostatnich 3 rzutów (przed/po i znaleziony grot).','Czułość (w tym samym miejscu): wyżej = wyłapuje mniejsze zmiany, ale łatwiej o fałszywy odczyt.','<b>Głos lektora:</b> w menu ☰ → Lektor wybierz głos i tempo mowy (▶ Posłuchaj). Najlepiej brzmi darmowy <b>głos neuronowy</b> – pobiera się raz (ok. 44 MB) i działa w samym telefonie. Głosy telefonu też można poprawić. Najnaturalniej brzmią głosy „online” oraz „rozszerzone/premium”. <b>Android:</b> w Ustawieniach wyszukaj „Zamiana tekstu na mowę” (zwykle w Ułatwieniach dostępu), wybierz silnik Google → ⚙ → Zainstaluj dane głosowe → polski i wybierz głos – przeglądarka używa głosu ustawionego w telefonie. <b>iPhone:</b> Ustawienia → Dostępność → Zawartość mówiona → Głosy → Polski – pobierz głos w wersji rozszerzonej (nie każdy głos jest dostępny dla przeglądarki).']]};
 function showRules(k){const keys=['x01','cricket','atc','hs','board','cam'];k=k||cfg.game;
   openSheet(`<div class="shead"><h2>Zasady</h2><button type="button" data-close>Zamknij</button></div><div class="chips">${keys.map(x=>`<button type="button" class="chip${x===k?' on':''}" data-rule="${x}">${RULES[x][0]}</button>`).join('')}</div><h3>${RULES[k][0]}</h3><ul>${RULES[k][1].map(l=>`<li>${l}</li>`).join('')}</ul>`)}
 function openSheet(h){$('#sheetBody').innerHTML=h;$('#sheet').hidden=false}
@@ -537,7 +732,7 @@ function tutChapters(g,o){
   return[pts,{n:'Zasady '+GAMES[g].n,s:rules},{n:'Fachowe nazwy',s:words}]}
 let TUT=null;
 function openTut(g,after){const ch=tutChapters(g,cfg),steps=[];ch.forEach((c,ci)=>c.s.forEach(x=>steps.push({...x,c:ci})));
-  TUT={ch,steps,i:0,tok:0,play:!!window.speechSynthesis,after};$('#tutX').textContent=after?'Pomiń':'Zamknij';$('#tut').hidden=false;document.body.style.overflow='hidden';tutShow(0)}
+  TUT={ch,steps,i:0,tok:0,play:canSpeak(),after};$('#tutX').textContent=after?'Pomiń':'Zamknij';$('#tut').hidden=false;document.body.style.overflow='hidden';tutShow(0)}
 function tutShow(i){const T=TUT;if(!T)return;T.i=Math.max(0,Math.min(i,T.steps.length-1));const s=T.steps[T.i],tok=++T.tok,end=T.i===T.steps.length-1;
   $('#tutCh').innerHTML=T.ch.map((c,ci)=>`<button type="button" class="chip${ci===s.c?' on':''}" data-ch="${ci}">${c.n}</button>`).join('');
   $('#tutCh').children[s.c]?.scrollIntoView?.({block:'nearest',inline:'nearest'});
@@ -545,18 +740,18 @@ function tutShow(i){const T=TUT;if(!T)return;T.i=Math.max(0,Math.min(i,T.steps.l
   $('#tutDots').innerHTML=T.steps.map((x,k)=>`<i${k===T.i?' class="on"':''}></i>`).join('');
   $('#tutNext').textContent=end?(T.after?'Zagraj ▶':'Gotowe'):'Dalej ▶';$('#tutPrev').disabled=!T.i;
   $('#tutPlay').textContent=T.play?'⏸':'▶';$('#tutPlay').setAttribute('aria-label',T.play?'Pauza':'Czytaj');
-  if(!window.speechSynthesis)return;speechSynthesis.cancel();if(!T.play)return;
+  if(!canSpeak())return;vCancel();if(!T.play)return;
   // read the step, then go on by itself; a check in case the end of the speech is never reported
   let done=false;const go=()=>{if(done||T.tok!==tok||TUT!==T||!T.play)return;done=true;if(!end)setTimeout(()=>{if(T.tok===tok&&TUT===T&&T.play)tutShow(T.i+1)},700)};
   if(!speak(s.s,{force:true,onend:go}))return;
-  const chk=()=>{if(done||T.tok!==tok||TUT!==T)return;if(speechSynthesis.speaking)setTimeout(chk,800);else go()};setTimeout(chk,s.s.length/12/(cfg.rate||1)*1000+2500)}
-function tutClose(play){if(window.speechSynthesis)speechSynthesis.cancel();const a=TUT&&TUT.after;TUT=null;$('#tut').hidden=true;document.body.style.overflow='';if(play&&a)a()}
+  const chk=()=>{if(done||T.tok!==tok||TUT!==T)return;if(vSpeaking())setTimeout(chk,800);else go()};setTimeout(chk,s.s.length/12/(cfg.rate||1)*1000+2500)}
+function tutClose(play){vCancel();const a=TUT&&TUT.after;TUT=null;$('#tut').hidden=true;document.body.style.overflow='';if(play&&a)a()}
 $('#tut').onclick=e=>{const T=TUT;if(!T)return;const c=e.target.closest('[data-ch]');
   if(c){const k=T.steps.findIndex(x=>x.c===+c.dataset.ch);if(k>=0)tutShow(k);return}
   const id=e.target.closest('button')?.id;
   if(id==='tutX')tutClose(true);else if(id==='tutPrev')tutShow(T.i-1);
   else if(id==='tutNext'){if(T.i===T.steps.length-1)tutClose(true);else tutShow(T.i+1)}
-  else if(id==='tutPlay'){T.play=!T.play;if(T.play)tutShow(T.i);else{T.tok++;if(window.speechSynthesis)speechSynthesis.cancel();$('#tutPlay').textContent='▶';$('#tutPlay').setAttribute('aria-label','Czytaj')}}};
+  else if(id==='tutPlay'){T.play=!T.play;if(T.play)tutShow(T.i);else{T.tok++;vCancel();$('#tutPlay').textContent='▶';$('#tutPlay').setAttribute('aria-label','Czytaj')}}};
 document.addEventListener('keydown',e=>{if(!TUT)return;if(e.key==='Escape')tutClose(false);if(e.key==='ArrowRight')tutShow(TUT.i+1);if(e.key==='ArrowLeft')tutShow(TUT.i-1)});
 function closeSheet(){$('#sheet').hidden=true}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet();const r=e.target.closest('[data-rule]');if(r)showRules(r.dataset.rule);
@@ -645,6 +840,7 @@ function layoutCam(){const wr=$('#camwrap'),W=wr.clientWidth,H=wr.clientHeight;i
   scale=sc;const st=$('#stage').style;st.width=vw*sc+'px';st.height=vh*sc+'px';st.left=(W/2-cx*sc)+'px';st.top=(H/2-cy*sc)+'px';draw()}
 window.addEventListener('resize',()=>{if(camOn)layoutCam()});
 $('#camwrap').addEventListener('transitionend',()=>{if(camOn)layoutCam()});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(camOn)layoutCam()}).observe($('#camwrap'));
 $('#viewBtn').onclick=()=>{zoom=!zoom;$('#viewBtn').textContent=zoom?'Cały obraz':'Przybliż tarczę';layoutCam()};
 
 function rgbOf(ctx,W,H,blur){ctx.drawImage(video,rx,ry,rw,rh,0,0,W,H);const D=ctx.getImageData(0,0,W,H).data,n=W*H,g=new Float32Array(n*3);
@@ -945,6 +1141,7 @@ ov.addEventListener('pointerup',()=>{drag=-1});
 function calChanged(){if(calPts.length===4)updH(calPts);else{Hm=Hi=null}$('#calTxt').textContent=manualTxt();draw()}
 ov.addEventListener('click',e=>{if(calMode||!camOn||!calibrated||!Hm)return;const[x,y]=evPt(e),[u,v]=apH(Hm,x,y),d=scoreAt(u,v);
   if(fixTap>=0){const i=fixTap;fixTap=-1;fixDart(i,d,{x:+x.toFixed(1),y:+y.toFixed(1),u:+u.toFixed(1),v:+v.toFixed(1)});return}
+  {let best=null,bd=1e9;for(const m of marks){const q=Math.hypot(m.x-x,m.y-y);if(q<bd){bd=q;best=m}}if(best&&bd*scale<38&&G.log[best.li]){dartSheet(best.li);return}}
   ref=grab();waitPull=false;addDart(d,{x,y},'tap');setStatus('Wpisano ręcznie: '+lab(d))});
 // save the last analysed throw (before | after, changed pixels, detected point, rings) as a JPEG – handy for checking a bad reading
 // saves the last (up to 3) throws, one under another: before | after, changed pixels, the point found, calibration data
@@ -1080,18 +1277,31 @@ function fixDart(i,d,pos){const e=G.log[i];if(!e)return;const S0=compute(),L0=lo
   if(e.id&&dets.some(x=>x.id===e.id))makeReport(i).then(r=>{if(r)setStatus('Poprawiono na '+lab(d)+' · zapisano raport błędu ('+REPS.length+')')}).catch(()=>{});
   else setStatus('Poprawiono na '+lab(d))}
 let fxM=1,fxI=-1;
-function dartSheet(i){const S=compute(),L=locate(S,i),e=G.log[i];if(!L||!e)return;fxI=i;fxM=1;fixTap=-1;
+// where the dart was found on the board (mm), if the app still knows it
+function dartPos(i){const e=G.log[i];if(!e)return null;const det=e.id&&dets.find(x=>x.id===e.id);if(det&&det.u!=null)return[det.u,det.v];
+  if(e.pos&&e.pos.u!=null)return[e.pos.u,e.pos.v];const m=marks.find(q=>q.li===i);return m&&Hm?apH(Hm,m.x,m.y):null}
+// the fields closest to that point (a misread is nearly always a neighbouring field or ring)
+function nearFields(u,v,cur){const seen=new Map();
+  for(let r=0;r<=24;r+=1)for(let k=0;k<(r?72:1);k++){const t=k*5*D2R,d=scoreAt(u+r*Math.sin(t),v-r*Math.cos(t)),key=d.s*10+d.m;if(!seen.has(key))seen.set(key,{d,r})}
+  return[...seen.values()].filter(o=>!(o.d.s===cur.s&&o.d.m===cur.m)).sort((a,b)=>a.r-b.r).slice(0,5).map(o=>o.d)}
+function adjFields(d){if(!d.m)return[];if(d.s===25)return[{s:25,m:3-d.m},{s:20,m:1},{s:3,m:1}];const i=SEG.indexOf(d.s),L=SEG[(i+19)%20],P=SEG[(i+1)%20];
+  return[...[1,3,2].filter(m=>m!==d.m).map(m=>({s:d.s,m})),{s:L,m:d.m},{s:P,m:d.m}]}
+function dartSheet(i){const S=compute(),L=locate(S,i),e=G.log[i];if(!L||!e)return;fxI=i;fxM=e.s!==25&&e.m>1?e.m:1;fixTap=-1;
   const inB=camOn&&calibrated&&Hm&&(L.t===null||(waitPull&&L.t===S.T[S.T.length-1])),det=e.id&&dets.some(x=>x.id===e.id),cl=e.id&&clips.has(e.id);
   const src={cam:'odczyt z kamery',tap:'wskazane na obrazie',kb:'wpisane',skip:'koniec tury bez rzutu',gap:'lotka nierzucona'}[e.src]||'wpisane';
-  openSheet(`<div class="shead"><h2>${esc(S.P[L.p].name)} · lotka ${L.k+1}</h2><button type="button" data-close>Zamknij</button></div>
-    <p>Runda ${L.round}: <b>${lab(e)}</b>${e.was?` (odczyt: ${lab(e.was)})`:''} · ${src}</p>
-    ${cl?`<button type="button" class="ghost slim" data-rpd="${e.id}">▶ Powtórka rzutu</button>`:''}
-    <h3>Co powinno być?</h3>
-    <div class="mult" id="fxMult">${[1,2,3].map(m=>`<button type="button" data-fxm="${m}"${m===1?' class="on"':''}>${['','Pojedyncze','Podwójne','Potrójne'][m]}</button>`).join('')}</div>
-    <div class="keys">${Array.from({length:20},(_,k)=>`<button type="button" data-fxs="${k+1}">${k+1}</button>`).join('')}<button type="button" data-fxs="25" id="fx25">25</button><button type="button" data-fxb="1" class="w2">Bull 50</button><button type="button" data-fx0="1" class="w2">Pudło</button></div>
-    ${inB?'<button type="button" class="ghost" data-fxtap>Wskaż miejsce wbicia na obrazie</button>':''}
-    <p class="note">${det?'Po poprawce aplikacja zapisze raport błędu: zdjęcie tej lotki z danymi odczytu (przycisk „Błędy odczytu” w panelu kamery).':'Poprawka zmieni wynik tej lotki.'}</p>`)}
+  const a0=L.t?L.t.a:S.ta,a1=L.t?L.t.b:G.log.length-1,ix=[];for(let j=a0;j<=a1;j++)ix.push(j);
+  const pos=dartPos(i),sg=pos?nearFields(pos[0],pos[1],e):adjFields(e);
+  openSheet(`<div class="shead"><h2>${esc(S.P[L.p].name)} · runda ${L.round}</h2><button type="button" data-close>Zamknij</button></div>
+    ${ix.length>1?`<div class="dsel">${ix.map((j,k)=>`<button type="button" class="${j===i?'on':''}${G.log[j].was?' fx':''}" data-dart="${j}" aria-label="Lotka ${k+1}: ${lab(G.log[j])}">Lotka ${k+1}<b>${lab(G.log[j])}</b></button>`).join('')}</div>`:''}
+    <p class="fxnow">Lotka ${L.k+1}: <b>${lab(e)}</b>${e.was?` (odczyt: ${lab(e.was)})`:''} · ${src}${cl?` <button type="button" class="chip sm" data-rpd="${e.id}">▶ Powtórka</button>`:''}</p>
+    ${sg.length?`<div class="sugg"><span>${pos?'Obok:':'Może:'}</span>${sg.map(d=>`<button type="button" data-fxd='${JSON.stringify({s:d.s,m:d.m})}'>${lab(d)}</button>`).join('')}</div>`:''}
+    <h3 class="fxh">Albo wybierz pole</h3>
+    <div class="mult" id="fxMult">${[1,2,3].map(m=>`<button type="button" data-fxm="${m}"${m===fxM?' class="on"':''}>${['','Pojedyncze','Podwójne','Potrójne'][m]}</button>`).join('')}</div>
+    <div class="keys">${Array.from({length:20},(_,k)=>`<button type="button" data-fxs="${k+1}">${k+1}</button>`).join('')}<button type="button" data-fxs="25" id="fx25"${fxM===3?' disabled':''}>25</button><button type="button" data-fxb="1" class="w2">Bull 50</button><button type="button" data-fx0="1" class="w2">Pudło</button></div>
+    ${inB?'<button type="button" class="ghost slim" data-fxtap>Wskaż miejsce wbicia na obrazie</button>':''}
+    ${det?'<p class="note">Po poprawce zapisze się raport błędu (menu ☰ → Odczyt i kamera → Błędy odczytu).</p>':''}`)}
 function sheetExtra(e){const t=e.target;
+  const fd=t.closest('[data-fxd]');if(fd){closeSheet();fixDart(fxI,JSON.parse(fd.dataset.fxd));return}
   const fm=t.closest('[data-fxm]');if(fm){fxM=+fm.dataset.fxm;document.querySelectorAll('#fxMult button').forEach(b=>b.classList.toggle('on',+b.dataset.fxm===fxM));const k=$('#fx25');if(k)k.disabled=fxM===3;return}
   const fs=t.closest('[data-fxs]');if(fs){const v=+fs.dataset.fxs;closeSheet();fixDart(fxI,{s:v,m:v===25?Math.min(fxM,2):fxM});return}
   if(t.closest('[data-fxb]')){closeSheet();fixDart(fxI,{s:25,m:2});return}
@@ -1195,7 +1405,6 @@ function roundsHTML(S,edit){const ts=S.T.slice();if(!S.over&&S.turn.length)ts.pu
   return[...by.entries()].reverse().map(([r,a])=>`<div class="rd"><h3>Runda ${r}</h3>${a.map(t=>`<div class="tr${t.cur?' cur':''}"><b>${esc(S.P[t.p].name)}</b><div class="dc">${Array.from({length:t.b-t.a+1},(_,k)=>chip(t.a+k)).join('')}</div><span class="tt" title="${head[0]}">${tot(t)}</span><span class="ta" title="${head[1]}">${aft(t)}</span></div>`).join('')}</div>`).join('')}
 function historySheet(){const S=compute();openSheet(`<div class="shead"><h2>Historia rund</h2><button type="button" data-close>Zamknij</button></div>${statsHTML(S)}
   <p class="note">Najnowsza runda na górze. Dotknij lotki, aby poprawić jej wynik.</p>${roundsHTML(S,true)}`)}
-$('#gamesBtn').onclick=()=>gamesSheet();
 const gameName=e=>e.game==='x01'?'X01 '+e.opts.start:e.game==='hs'?'Najwięcej punktów · '+e.opts.rounds+' rund':GAMES[e.game].n;
 const asGame=e=>({game:e.game,opts:Object.assign({start:501,in:'s',out:'d',rounds:7,skip:false},e.opts),players:e.players,log:e.log.map(([s,m])=>({s,m}))});
 function gamesSheet(){const h=LS.get('history',[]);openSheet(`<div class="shead"><h2>Historia gier</h2><button type="button" data-close>Zamknij</button></div>${h.length?h.map(e=>{const S=withGame(asGame(e),compute),nr=S.round-(S.over&&!S.turn.length?1:0);
